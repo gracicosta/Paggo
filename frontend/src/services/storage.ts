@@ -8,12 +8,12 @@
  */
 
 /**
- * Chaves usadas hoje. NÃO renomear (ex.: tirar o "consumiq"): quem já testou o app
- * perderia contas e transações salvas.
+ * Chaves usadas hoje. Mudar um nome faz o app não achar mais o que já estava salvo
+ * no navegador com o nome antigo.
  */
 export const STORAGE_KEYS = {
-  activeUser: 'consumiq_active_user',
-  accounts: 'consumiq_registered_accounts',
+  activeUser: 'paggo_active_user',
+  accounts: 'paggo_registered_accounts',
   authToken: 'paggo_auth_token',
   prefs: 'paggo_login_prefs',
   rememberEmail: 'paggo_remember_email',
