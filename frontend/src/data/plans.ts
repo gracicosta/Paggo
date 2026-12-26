@@ -1,10 +1,15 @@
 import type { AuthUser } from '../types/auth';
 import { DEMO_USER_ID } from '../constants/demo';
+import { brl } from '../utils/format';
 
 /** Plano da conta. Toda conta nova começa no grátis; o pagamento do Premium ainda não existe no protótipo. */
 export type PlanId = 'free' | 'premium';
 
-export const PREMIUM_PRICE = 'R$ 23,90';
+/** Preço do Premium por mês, em reais. */
+export const PREMIUM_MONTHLY = 23.9;
+
+/** "R$ 23,90" / "R$ 23.90": o preço no formato do idioma escolhido. */
+export const premiumPrice = () => brl(PREMIUM_MONTHLY);
 
 /* Regras do plano grátis */
 export const FREE_SUBSCRIPTIONS = 3;
@@ -13,6 +18,7 @@ export const FREE_CATEGORY_LIMITS = 3;
 export const FREE_GOALS = 3;
 /** Cota mensal da IA (a mesma regra do servidor em backend/src/routes/ai.ts). */
 export const FREE_AI_CHATS = 10;
+export const FREE_AI_PLANS = 1;
 
 /** Meses no gráfico de evolução do saldo do Dashboard: 3 no grátis, o ano todo (12) no Premium. */
 export const CHART_MONTHS: Record<PlanId, number> = { free: 3, premium: 12 };

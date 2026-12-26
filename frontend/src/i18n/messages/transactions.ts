@@ -161,10 +161,6 @@ export const limitsMsg = {
   },
   newLimit: { pt: 'Novo limite', en: 'New limit' },
   editLimit: { pt: 'Editar limite', en: 'Edit limit' },
-  planLimit: {
-    pt: 'No plano grátis são limites em até {n} categorias. Remova um limite ou conheça o Premium ({price}/mês).',
-    en: 'The free plan allows limits on up to {n} categories. Remove one or check out Premium ({price}/month).',
-  },
   created: { pt: 'Limite de {name} criado: {value} por mês.', en: '{name} limit created: {value} a month.' },
   savedMsg: { pt: 'Limite de {name} salvo: {value} por mês.', en: '{name} limit saved: {value} a month.' },
   removed: { pt: 'Limite de {name} removido.', en: '{name} limit removed.' },
@@ -295,10 +291,6 @@ export const billsMsg = {
   editSub: { pt: 'Editar assinatura', en: 'Edit subscription' },
 
   // Avisos
-  subsLimit: {
-    pt: 'No plano grátis são até {n} assinaturas. Remova uma ou conheça o Premium ({price}/mês).',
-    en: 'The free plan allows up to {n} subscriptions. Remove one or check out Premium ({price}/month).',
-  },
   paidNote: { pt: 'Pagamento anotado: {name}. A despesa entrou em Lançamentos.', en: 'Payment noted: {name}. The expense was added to Entries.' },
   billSaved: { pt: 'Boleto salvo: {name}.', en: 'Bill saved: {name}.' },
   billAdded: { pt: 'Boleto adicionado: {name}, todo dia {day}.', en: 'Bill added: {name}, every month on the {day}.' },

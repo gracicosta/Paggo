@@ -16,6 +16,7 @@ import styles from './HomeLayout.module.css';
 import { useT } from '../../../i18n';
 import { syncMsg } from '../../../i18n/messages/assistant';
 import { commonMsg } from '../../../i18n/messages/common';
+import { PremiumProvider } from '../../premium/PremiumProvider';
 
 // Cada tela interna vem num arquivo próprio: os gráficos (Recharts) só baixam com o Início (#37)
 const loadDashboard = () => import('../../../pages/Dashboard/Dashboard');
@@ -106,6 +107,8 @@ export function HomeLayout() {
       } ${page !== 'Dashboard' ? styles.scrollable : ''}`}
       style={{ fontSize: `${Math.round(16 * fontScale)}px` }}
     >
+      {/* Janela do Premium (#23): qualquer tela abre com usePremium(); fica aqui dentro para usar as cores do tema */}
+      <PremiumProvider>
       <div className={styles.inner}>
         {syncPending && (
           <div className={styles.syncBanner} role="alert">
@@ -155,6 +158,7 @@ export function HomeLayout() {
           )}
         </Suspense>
       </div>
+      </PremiumProvider>
       <AssistantChat
         ui={chatUi}
         onDepositGoal={(id) => goalDeposit(id, 50)}

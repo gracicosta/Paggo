@@ -1,6 +1,6 @@
 import { useState, type KeyboardEvent, type ReactNode } from 'react';
 import { motion } from 'motion/react';
-import { LuBell, LuChevronRight, LuEye, LuLock, LuMoon, LuShield, LuSun, LuWallet } from 'react-icons/lu';
+import { LuBell, LuChevronRight, LuCrown, LuEye, LuLock, LuMoon, LuShield, LuSun, LuWallet } from 'react-icons/lu';
 import { useAuth } from '../../context/AuthContext';
 import { usePrefs } from '../../hooks/usePrefs';
 import { isDemoSession } from '../../services/apiClient';
@@ -15,6 +15,9 @@ import { LANGUAGES, setLang, useLang, useT } from '../../i18n';
 import { settingsMsg as m } from '../../i18n/messages/settings';
 import { commonMsg } from '../../i18n/messages/common';
 import st from './Settings.module.css';
+import { usePremium } from '../../components/premium/premiumContext';
+import { premiumMsg } from '../../i18n/messages/premium';
+import { CHART_MONTHS, FREE_CATEGORY_LIMITS, FREE_GOALS, FREE_SUBSCRIPTIONS, premiumPrice, userPlan } from '../../data/plans';
 
 /** Título de cada cartão: ícone, nome e uma linha explicando para que serve. */
 function CardHead({ icon, title, text, id }: { icon: ReactNode; title: string; text: string; id: string }) {
@@ -32,14 +35,14 @@ function CardHead({ icon, title, text, id }: { icon: ReactNode; title: string; t
 }
 
 /** Uma linha do cartão: nome e explicação à esquerda, controle à direita (desce no celular). */
-function Row({ label, text, labelId, children }: { label: string; text?: string; labelId?: string; children: ReactNode }) {
+function Row({ label, text, labelId, children }: { label: string; text?: string; labelId?: string; children?: ReactNode }) {
   return (
     <div className={st.row}>
       <div className={st.rowText}>
         <strong id={labelId}>{label}</strong>
         {text && <span>{text}</span>}
       </div>
-      <div className={st.rowControl}>{children}</div>
+      {children && <div className={st.rowControl}>{children}</div>}
     </div>
   );
 }
@@ -98,6 +101,8 @@ export function SettingsPage({ dark, onToggleTheme }: { dark: boolean; onToggleT
   const profile = user?.profile;
   const t = useT();
   const lang = useLang();
+  const openPremium = usePremium();
+  const premium = userPlan(user) === 'premium';
 
   return (
     <main className={st.page}>
@@ -212,8 +217,35 @@ export function SettingsPage({ dark, onToggleTheme }: { dark: boolean; onToggleT
         </motion.section>
 
         <div className={st.column}>
+          {/* Meu plano: grátis ou Premium (#23) */}
+          <motion.section {...fade(2)} className={st.card} aria-labelledby="cfg-plano">
+            <CardHead
+              id="cfg-plano"
+              icon={<LuCrown size={18} />}
+              title={t(premiumMsg.myPlan)}
+              text={t(premium ? premiumMsg.myPlanPremium : premiumMsg.myPlanFree)}
+            />
+            {premium ? (
+              <Row label={t(premiumMsg.premiumRow, { price: premiumPrice() })} text={t(premiumMsg.premiumRowText)} />
+            ) : (
+              <Row
+                label={t(premiumMsg.free)}
+                text={t(premiumMsg.freeRowText, {
+                  limits: FREE_CATEGORY_LIMITS,
+                  subs: FREE_SUBSCRIPTIONS,
+                  goals: FREE_GOALS,
+                  months: CHART_MONTHS.free,
+                })}
+              >
+                <Button variant="primary" onClick={() => openPremium()}>
+                  <LuCrown size={16} aria-hidden="true" /> {t(premiumMsg.seePremium)}
+                </Button>
+              </Row>
+            )}
+          </motion.section>
+
           {/* Meu dinheiro */}
-          <motion.section {...fade(2)} className={st.card} aria-labelledby="cfg-dinheiro">
+          <motion.section {...fade(3)} className={st.card} aria-labelledby="cfg-dinheiro">
             <CardHead
               id="cfg-dinheiro"
               icon={<LuWallet size={18} />}
@@ -236,7 +268,7 @@ export function SettingsPage({ dark, onToggleTheme }: { dark: boolean; onToggleT
 
           {/* Avisos */}
           {!demo && (
-            <motion.section {...fade(3)} className={st.card} aria-labelledby="cfg-avisos">
+            <motion.section {...fade(4)} className={st.card} aria-labelledby="cfg-avisos">
               <CardHead id="cfg-avisos" icon={<LuBell size={18} />} title={t(m.alerts)} text={t(m.alertsText)} />
               <Row
                 label={t(m.whatsapp)}
@@ -251,7 +283,7 @@ export function SettingsPage({ dark, onToggleTheme }: { dark: boolean; onToggleT
           )}
 
           {/* Conta e segurança */}
-          <motion.section {...fade(4)} className={st.card} aria-labelledby="cfg-conta">
+          <motion.section {...fade(5)} className={st.card} aria-labelledby="cfg-conta">
             <CardHead id="cfg-conta" icon={<LuLock size={18} />} title={t(m.account)} text={user?.email ?? ''} />
             {!demo && <LinkRow label={t(m.changePassword)} onClick={() => setDialog('password')} />}
             <LinkRow label={t(m.logout)} onClick={logout} />
@@ -261,7 +293,7 @@ export function SettingsPage({ dark, onToggleTheme }: { dark: boolean; onToggleT
           </motion.section>
 
           {/* Privacidade */}
-          <motion.section {...fade(5)} className={st.card} aria-labelledby="cfg-privacidade">
+          <motion.section {...fade(6)} className={st.card} aria-labelledby="cfg-privacidade">
             <CardHead id="cfg-privacidade" icon={<LuShield size={18} />} title={t(m.privacy)} text={t(m.privacyText)} />
             <LinkRow label={t(commonMsg.termsOfUse)} href={legalHref('termos')} />
             <LinkRow label={t(commonMsg.privacyPolicy)} href={legalHref('privacidade')} />

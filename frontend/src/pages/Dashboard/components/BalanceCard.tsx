@@ -1,7 +1,7 @@
 import { motion } from 'motion/react';
 import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis } from 'recharts';
 import { LuCrown, LuWallet } from 'react-icons/lu';
-import { PREMIUM_PRICE, type PlanId } from '../../../data/plans';
+import { CHART_MONTHS, premiumPrice, type PlanId } from '../../../data/plans';
 import { useMonthFinance } from '../../../context/FinanceContext';
 import { brl, pct, signedBrl } from '../../../utils/format';
 import { Pill } from '../../../components/finance/Pill';
@@ -10,10 +10,13 @@ import { fade } from '../../../components/animations/fade';
 import styles from '../Dashboard.module.css';
 import { useT } from '../../../i18n';
 import { dashMsg as dm } from '../../../i18n/messages/dashboard';
+import { usePremium } from '../../../components/premium/premiumContext';
+import { premiumMsg } from '../../../i18n/messages/premium';
 
 /** Cartão roxo do Início: saldo do mês, comparação com o mês anterior e o gráfico de evolução. */
 export function BalanceCard({ summary, plan }: { summary: ReturnType<typeof useMonthFinance>; plan: PlanId }) {
   const t = useT();
+  const openPremium = usePremium();
   const { balance: currentBalance, savingsRate, series } = summary;
   // Evolução do saldo nos últimos meses, terminando no mês escolhido no topo
   const chartData = series.map((m) => ({ mes: m.label, saldo: m.saldo }));
@@ -26,10 +29,17 @@ export function BalanceCard({ summary, plan }: { summary: ReturnType<typeof useM
       <div className={styles.chips}>
         <BalanceDelta summary={summary} />
         <Pill tone="hero">{t(dm.leftOfIncome, { pct: pct(savingsRate) })}</Pill>
+        {/* Selo do grátis: abre a janela do Premium (#23), com a mesma cara de antes */}
         {plan === 'free' && (
-          <Pill tone="hero" title={t(dm.premiumChartTitle, { price: PREMIUM_PRICE })}>
-            <LuCrown size={13} aria-hidden="true" /> {t(dm.premiumChart)}
-          </Pill>
+          <button
+            type="button"
+            className={styles.pillButton}
+            onClick={() => openPremium({ msg: premiumMsg.reasonChart, vars: { n: CHART_MONTHS.free } })}
+          >
+            <Pill tone="hero" title={t(dm.premiumChartTitle, { price: premiumPrice() })}>
+              <LuCrown size={13} aria-hidden="true" /> {t(dm.premiumChart)}
+            </Pill>
+          </button>
         )}
       </div>
       <div className={styles.balanceChart}>

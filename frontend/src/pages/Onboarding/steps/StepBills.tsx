@@ -15,8 +15,9 @@ import { decimalSeparator, formatNumber } from '../../../utils/format';
 import o from '../Onboarding.module.css';
 import { useT } from '../../../i18n';
 import { Rich } from '../../../i18n/Rich';
-import { billsStepMsg as m, onbMsg } from '../../../i18n/messages/onboarding';
+import { billsStepMsg as m } from '../../../i18n/messages/onboarding';
 import { useFitColumns } from '../../../hooks/useFitColumns';
+import { premiumMsg } from '../../../i18n/messages/premium';
 
 /** Valor para o campo: 39.9 → "39,90" ("39.90" em inglês), 900 → "900" */
 const moneyText = (v: number) =>
@@ -246,8 +247,12 @@ export const StepBills: React.FC<StepProps> = ({ state, update, prefs, openPremi
             <span>
               <Rich msg={m.subsFull} tags={{ b: (x) => <b>{x}</b> }} />
             </span>
-            <button type="button" className={o.pbtn} onClick={openPremium}>
-              {t(onbMsg.seePremium)}
+            <button
+              type="button"
+              className={o.pbtn}
+              onClick={() => openPremium({ msg: premiumMsg.reasonSubs, vars: { n: FREE_SUBSCRIPTIONS } })}
+            >
+              {t(premiumMsg.seePremium)}
             </button>
           </div>
         )}

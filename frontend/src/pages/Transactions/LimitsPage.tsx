@@ -5,7 +5,7 @@ import { useTransactions } from '../../context/TransactionsContext';
 import { useFinance, useMonthFinance } from '../../context/FinanceContext';
 import { categoryById } from '../../data/transactionCategories';
 import { useAuth } from '../../context/AuthContext';
-import { FREE_CATEGORY_LIMITS, PREMIUM_PRICE, userPlan } from '../../data/plans';
+import { FREE_CATEGORY_LIMITS, premiumPrice, userPlan } from '../../data/plans';
 import { useFontStep } from '../../hooks/useFontStep';
 import { useToast } from '../../hooks/useToast';
 import type { PaletteId } from '../../types/prefs';
@@ -33,13 +33,14 @@ import {
 import txStyles from './Transactions.module.css';
 import styles from './Limits.module.css';
 import { Button } from '../../components/ui/Button';
-import { tr, useT, type Msg } from '../../i18n';
+import { useT, type Msg } from '../../i18n';
 import { limitsMsg as lm, txCommonMsg as tc, txMsg as tm } from '../../i18n/messages/transactions';
+import { usePremium } from '../../components/premium/premiumContext';
+import { premiumMsg } from '../../i18n/messages/premium';
 
 const FADE = 0.3;
 const fadeIn = (i: number) => fade(i, FADE);
 
-const planLimitMsg = () => tr(lm.planLimit, { n: FREE_CATEGORY_LIMITS, price: PREMIUM_PRICE });
 
 type Filter = 'todos' | 'alerta' | 'estourados';
 const FILTER_LABEL: Record<Filter, Msg> = { todos: lm.filterAll, alerta: lm.filterWarn, estourados: lm.filterOver };
@@ -66,6 +67,8 @@ export interface LimitsPageProps {
  */
 export function LimitsPage({ month, palette, dark, onViewChange }: LimitsPageProps) {
   const t = useT();
+  const openPremium = usePremium();
+  const limitsPremium = () => openPremium({ msg: premiumMsg.reasonLimits, vars: { n: FREE_CATEGORY_LIMITS } });
   const { transactions } = useTransactions();
   const { categoryBudgets: profileBudgets, saveCategoryBudgets } = useFinance();
   const { keys, categoryBudgets, byCategory } = useMonthFinance(month);
@@ -103,8 +106,8 @@ export function LimitsPage({ month, palette, dark, onViewChange }: LimitsPagePro
     // "Novo" = a categoria ainda não tinha limite (ela pode existir com limite 0, criada por um lançamento)
     const isNew = !profileBudgets.some((b) => b.id === id && b.limit > 0);
     if (isNew && limitsFull) {
-      setToast(planLimitMsg());
       setDialog(null);
+      limitsPremium();
       return;
     }
     saveCategoryBudgets(withLimit(profileBudgets, id, limit));
@@ -129,13 +132,13 @@ export function LimitsPage({ month, palette, dark, onViewChange }: LimitsPagePro
 
   const newLimit = () => {
     if (limitsFull) {
-      setToast(planLimitMsg());
+      limitsPremium();
       return;
     }
     if (sideEditor() && free.length) setSelectedId(free[0].id);
     else setDialog({ mode: 'pick' });
   };
-  const openPicker = () => (limitsFull ? setToast(planLimitMsg()) : setDialog({ mode: 'pick' }));
+  const openPicker = () => (limitsFull ? limitsPremium() : setDialog({ mode: 'pick' }));
 
   const editorFor = (id: string, inDialog: boolean) => {
     const current = profileBudgets.find((b) => b.id === id && b.limit > 0);
@@ -275,7 +278,10 @@ export function LimitsPage({ month, palette, dark, onViewChange }: LimitsPagePro
           )}
           {limitsFull && free.length > 0 && (
             <p className={`${txStyles.muted} ${styles.emptyFilter}`}>
-              {t(lm.freePlan, { n: FREE_CATEGORY_LIMITS, price: PREMIUM_PRICE })}
+              {t(lm.freePlan, { n: FREE_CATEGORY_LIMITS, price: premiumPrice() })}{' '}
+              <button type="button" className={txStyles.link} onClick={limitsPremium}>
+                {t(premiumMsg.seePremium)}
+              </button>
             </p>
           )}
         </motion.section>

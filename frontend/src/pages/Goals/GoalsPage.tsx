@@ -5,7 +5,6 @@ import { useMonthFinance } from '../../context/FinanceContext';
 import { useGoals } from '../../hooks/useGoals';
 import { useFontStep } from '../../hooks/useFontStep';
 import { useToast } from '../../hooks/useToast';
-import { PREMIUM_PRICE } from '../../data/plans';
 import type { NewGoalInput } from '../../data/goalSummary';
 import { brlInt } from '../../utils/format';
 import { fade } from '../../components/animations/fade';
@@ -22,6 +21,8 @@ import { useT } from '../../i18n';
 import { Rich } from '../../i18n/Rich';
 import { goalsMsg as gm } from '../../i18n/messages/goals';
 import { txCommonMsg as tc } from '../../i18n/messages/transactions';
+import { usePremium } from '../../components/premium/premiumContext';
+import { premiumMsg } from '../../i18n/messages/premium';
 
 const fadeIn = (i: number) => fade(i, 0.3);
 
@@ -30,7 +31,6 @@ type Dialog =
   | { mode: 'move'; id: number; move: MoveMode }
   | { mode: 'new' }
   | { mode: 'delete'; id: number }
-  | { mode: 'premium' }
   | null;
 
 export interface GoalsPageProps {
@@ -80,12 +80,15 @@ export function GoalsPage({ month }: GoalsPageProps) {
     setDialog(null);
   };
 
-  const newGoal = () => setDialog(canCreate ? { mode: 'new' } : { mode: 'premium' });
+  const openPremium = usePremium();
+  const goalsPremium = () => openPremium({ msg: premiumMsg.reasonGoals, vars: { n: freeLimit } });
+  const newGoal = () => (canCreate ? setDialog({ mode: 'new' }) : goalsPremium());
 
   const createGoal = (input: NewGoalInput) => {
     const id = goals.create(input);
     if (id === null) {
-      setDialog({ mode: 'premium' });
+      setDialog(null);
+      goalsPremium();
       return;
     }
     setDialog(null);
@@ -167,8 +170,8 @@ export function GoalsPage({ month }: GoalsPageProps) {
         {!canCreate && plan !== 'premium' && (
           <p className={styles.note}>
             {t(gm.freeLimit, { n: freeLimit })}{' '}
-            <button type="button" className={styles.link} onClick={() => setDialog({ mode: 'premium' })}>
-              {t(gm.seePremium)}
+            <button type="button" className={styles.link} onClick={goalsPremium}>
+              {t(premiumMsg.seePremium)}
             </button>
           </p>
         )}
@@ -222,22 +225,6 @@ export function GoalsPage({ month }: GoalsPageProps) {
           const g = viewOf(dialog.id);
           return g ? <GoalDeleteConfirm goal={g} onConfirm={() => deleteGoal(g.id)} onCancel={() => setDialog(null)} /> : null;
         })()}
-
-      {dialog?.mode === 'premium' && (
-        <Modal title={t(gm.premiumTitle)} size="sm" onClose={() => setDialog(null)}>
-          <div className={styles.form}>
-            <p className={styles.formLead}>
-              <Rich msg={gm.premiumText} vars={{ n: freeLimit, price: PREMIUM_PRICE }} tags={{ b: (x) => <b>{x}</b> }} />
-            </p>
-            <p className={styles.formLead}>{t(gm.premiumSoon)}</p>
-            <div className={styles.formActions}>
-              <button type="button" className={styles.btnMain} onClick={() => setDialog(null)} data-autofocus>
-                {t(gm.gotIt)}
-              </button>
-            </div>
-          </div>
-        </Modal>
-      )}
 
       {toast && <UndoToast text={toast} onClose={closeToast} />}
     </main>

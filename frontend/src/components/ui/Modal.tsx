@@ -5,7 +5,8 @@ import { useT } from '../../i18n';
 import { commonMsg } from '../../i18n/messages/common';
 
 interface Props {
-  title: string;
+  /** Texto do título (pode ter um ícone junto, como na janela do Premium). */
+  title: React.ReactNode;
   onClose: () => void;
   children: React.ReactNode;
   /** "alert" para a confirmação de excluir (leitores de tela anunciam na hora). */

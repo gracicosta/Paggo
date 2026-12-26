@@ -30,7 +30,7 @@ import type { IconType } from 'react-icons';
 import { useAuth } from '../../context/AuthContext';
 import { usePrefs } from '../../hooks/usePrefs';
 import { FONT_STEPS } from '../../constants/palettes';
-import { FREE_CATEGORY_LIMITS, FREE_GOALS, FREE_SUBSCRIPTIONS, PREMIUM_PRICE } from '../../data/plans';
+import { FREE_CATEGORY_LIMITS, FREE_GOALS, FREE_SUBSCRIPTIONS, premiumPrice } from '../../data/plans';
 import { AccessibilityBar } from '../Auth/AuthWidgets';
 import { legalHref } from '../Legal/legalRoute';
 import logoLight from '../../assets/images/paggo-logo.png';
@@ -405,7 +405,7 @@ export function WelcomePage({ onLogin, onSignup }: WelcomePageProps) {
                 Premium <span className={styles.soon}>{t(m.soon)}</span>
               </h3>
               <p className={styles.price}>
-                {t({ pt: PREMIUM_PRICE, en: PREMIUM_PRICE.replace(',', '.') })} <small>{t(m.perMonth)}</small>
+                {premiumPrice()} <small>{t(m.perMonth)}</small>
               </p>
               <ul>
                 <li>

@@ -3,7 +3,7 @@ import { motion } from 'motion/react';
 import { LuCircleAlert, LuClock, LuLightbulb, LuPlus, LuReceipt, LuRepeat } from 'react-icons/lu';
 import { useFinance } from '../../context/FinanceContext';
 import { useAuth } from '../../context/AuthContext';
-import { FREE_SUBSCRIPTIONS, PREMIUM_PRICE, userPlan } from '../../data/plans';
+import { FREE_SUBSCRIPTIONS, premiumPrice, userPlan } from '../../data/plans';
 import { useFontStep } from '../../hooks/useFontStep';
 import { useToast } from '../../hooks/useToast';
 import { useBillPayment } from '../../hooks/useBillPayment';
@@ -31,6 +31,8 @@ import { Button } from '../../components/ui/Button';
 import { tr, useT, type Msg } from '../../i18n';
 import { Rich } from '../../i18n/Rich';
 import { billsMsg as bm, txCommonMsg as tc, txMsg as tm } from '../../i18n/messages/transactions';
+import { usePremium } from '../../components/premium/premiumContext';
+import { premiumMsg } from '../../i18n/messages/premium';
 
 const FADE = 0.3;
 const fadeIn = (i: number) => fade(i, FADE);
@@ -74,11 +76,10 @@ export function BillsPage({ month, palette, dark, onViewChange }: BillsPageProps
   // Plano grátis: até 3 assinaturas (o servidor também barra)
   const { user } = useAuth();
   const subsFull = userPlan(user) === 'free' && subscriptions.length >= FREE_SUBSCRIPTIONS;
+  const openPremium = usePremium();
   const newSub = () =>
     subsFull
-      ? setToast({
-          text: t(bm.subsLimit, { n: FREE_SUBSCRIPTIONS, price: PREMIUM_PRICE }),
-        })
+      ? openPremium({ msg: premiumMsg.reasonSubs, vars: { n: FREE_SUBSCRIPTIONS } })
       : setDialog({ kind: 'sub' });
 
   const keys = monthKeys(month);
@@ -393,7 +394,7 @@ export function BillsPage({ month, palette, dark, onViewChange }: BillsPageProps
               <b>{t(subsFull ? bm.moreSubsPremium : bm.addSub)}</b>
               <small>
                 {subsFull
-                  ? t(bm.subsFreeLimit, { n: FREE_SUBSCRIPTIONS, price: PREMIUM_PRICE })
+                  ? t(bm.subsFreeLimit, { n: FREE_SUBSCRIPTIONS, price: premiumPrice() })
                   : t(bm.subsAddHint)}
               </small>
             </button>

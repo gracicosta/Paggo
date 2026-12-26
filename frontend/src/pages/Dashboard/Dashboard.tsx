@@ -5,7 +5,7 @@ import { GoArrowRight } from 'react-icons/go';
 import { useAuth } from '../../context/AuthContext';
 import { useFinance, useMonthFinance } from '../../context/FinanceContext';
 import { useGoals } from '../../hooks/useGoals';
-import { CHART_MONTHS, userPlan } from '../../data/plans';
+import { CHART_MONTHS, FREE_AI_PLANS, userPlan } from '../../data/plans';
 import { buildLimitRows } from '../Transactions/limitUtils';
 import type { AiPlanAction } from '../../types/auth';
 import { AiPlanModal } from '../../components/ai/AiPlanModal';
@@ -30,6 +30,8 @@ import { useT } from '../../i18n';
 import { appMsg } from '../../i18n/messages/app';
 import { dashMsg as m } from '../../i18n/messages/dashboard';
 import { monthsLower, parseMonthLabel } from '../../utils/dates';
+import { usePremium } from '../../components/premium/premiumContext';
+import { premiumMsg } from '../../i18n/messages/premium';
 
 
 /**
@@ -60,6 +62,7 @@ export function Dashboard({
   const { user } = useAuth();
   const { subscriptions } = useFinance();
   // "Pedir plano à IA": abre a janela e busca as 3 ações (API ou plano local com os mesmos números)
+  const openPremium = usePremium();
   const [aiPlan, setAiPlan] = useState<{ actions: AiPlanAction[]; loading: boolean; blocked?: string } | null>(null);
   // Cofrinhos: os mesmos dados (e contas) da aba Metas
   const { totals: goalTotals, canCreate: canCreateGoal } = useGoals(month);
@@ -183,7 +186,18 @@ export function Dashboard({
         <MarketCard />
       </section>
 
-      {aiPlan && <AiPlanModal actions={aiPlan.actions} loading={aiPlan.loading} blocked={aiPlan.blocked} onClose={() => setAiPlan(null)} />}
+      {aiPlan && (
+        <AiPlanModal
+          actions={aiPlan.actions}
+          loading={aiPlan.loading}
+          blocked={aiPlan.blocked}
+          onClose={() => setAiPlan(null)}
+          onSeePremium={() => {
+            setAiPlan(null);
+            openPremium({ msg: premiumMsg.reasonAiPlan, vars: { n: FREE_AI_PLANS } });
+          }}
+        />
+      )}
     </main>
   );
 }
