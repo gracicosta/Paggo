@@ -13,6 +13,9 @@ export const commonMsg = {
   dark: { pt: 'Escuro', en: 'Dark' },
   darkOn: { pt: 'Escuro ativo', en: 'Dark on' },
 
+  // Janelas
+  close: { pt: 'Fechar', en: 'Close' },
+
   // Idioma
   language: { pt: 'Idioma', en: 'Language' },
 

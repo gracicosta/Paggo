@@ -4,6 +4,10 @@ import { Modal } from '../ui/Modal';
 import { RichText } from '../ui/RichText';
 import { PREMIUM_PRICE } from '../../data/plans';
 import styles from './Ai.module.css';
+import { useT } from '../../i18n';
+import { Rich } from '../../i18n/Rich';
+import { planModalMsg as pm } from '../../i18n/messages/assistant';
+import { planTagMsg } from '../../i18n/messages/onboarding';
 
 /**
  * Janela do "Plano com IA": as 3 ações práticas devolvidas por POST /ai/plan
@@ -21,18 +25,21 @@ export function AiPlanModal({
   blocked?: string;
   onClose: () => void;
 }) {
+  const t = useT();
   return (
-    <Modal title="Seu plano do mês" onClose={onClose}>
+    <Modal title={t(pm.title)} onClose={onClose}>
       <p className={styles.planSub}>
-        <LuSparkles size={15} aria-hidden="true" /> O Paggo olhou sua renda, seus limites e suas metas. Primeiros passos:
+        <LuSparkles size={15} aria-hidden="true" /> {t(pm.sub)}
       </p>
       {loading ? (
-        <p className={styles.planLoading} role="status">Montando seu plano…</p>
+        <p className={styles.planLoading} role="status">{t(pm.loading)}</p>
       ) : blocked ? (
         <div className={styles.planBlocked} role="alert">
           <LuCrown size={22} aria-hidden="true" />
           <p>{blocked}</p>
-          <small>Por <b>{PREMIUM_PRICE}/mês</b>: planos ilimitados, assistente sem limite e histórico do ano todo.</small>
+          <small>
+            <Rich msg={pm.premium} vars={{ price: PREMIUM_PRICE }} tags={{ b: (x) => <b>{x}</b> }} />
+          </small>
         </div>
       ) : (
         <ol className={styles.planList} aria-live="polite">
@@ -43,7 +50,7 @@ export function AiPlanModal({
                 <p><RichText text={a.text} /></p>
                 <small>{a.detail}</small>
               </div>
-              <span className={`${styles.planTag} ${a.tag === 'Atenção' ? styles.planTagWarn : ''}`}>{a.tag}</span>
+              <span className={`${styles.planTag} ${a.tag === 'Atenção' ? styles.planTagWarn : ''}`}>{planTagMsg[a.tag] ? t(planTagMsg[a.tag]) : a.tag}</span>
             </li>
           ))}
         </ol>

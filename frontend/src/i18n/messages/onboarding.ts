@@ -46,13 +46,6 @@ export const subscriptionMsg = {
   prime: { pt: 'Prime', en: 'Prime' },
 } satisfies Messages;
 
-export const limitCategoryMsg = {
-  mercado: { pt: 'Alimentação', en: 'Food' },
-  transporte: { pt: 'Transporte', en: 'Transportation' },
-  lazer: { pt: 'Lazer', en: 'Leisure' },
-  saude: { pt: 'Saúde', en: 'Health' },
-} satisfies Messages;
-
 /** Moldura do onboarding (painel roxo, cabeçalho do celular, botões, rodapé, janela do Premium). */
 export const onbMsg = {
   start: { pt: 'Vamos começar', en: "Let's start" },

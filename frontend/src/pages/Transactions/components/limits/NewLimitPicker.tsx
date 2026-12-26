@@ -20,7 +20,7 @@ export function NewLimitPicker({ categories, palette, dark, onPick }: NewLimitPi
     return <p className={txStyles.muted}>{t(lm.allHaveLimit)}</p>;
   }
   return (
-    <div className={txStyles.catGrid} role="group" aria-label="Escolha a categoria">
+    <div className={txStyles.catGrid} role="group" aria-label={t(lm.pickCategoryGroup)}>
       {categories.map((c) => {
         const Icon = c.icon;
         const color = catColor(c.id, palette, dark);

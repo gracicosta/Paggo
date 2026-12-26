@@ -7,6 +7,9 @@ import { Modal } from '../../ui/Modal';
 import { AmountField } from '../../ui/AmountField';
 import txStyles from '../../../pages/Transactions/Transactions.module.css';
 import { Button } from '../../ui/Button';
+import { useT } from '../../../i18n';
+import { Rich } from '../../../i18n/Rich';
+import { profileMsg as m } from '../../../i18n/messages/assistant';
 
 export type ProfileDialog = 'income' | 'password' | 'delete' | 'whatsapp' | null;
 
@@ -24,6 +27,7 @@ export function ProfileDialogs({ open, onClose }: { open: ProfileDialog; onClose
 
 /** Renda do perfil (salário + extras): usada nos limites sugeridos, no plano da IA e nos próximos meses. */
 function IncomeDialog({ onClose }: { onClose: () => void }) {
+  const t = useT();
   const { user, saveFinancialProfile } = useAuth();
   const profile = activeProfile(user);
   const [salary, setSalary] = useState(Math.round(profile.salary * 100));
@@ -39,26 +43,25 @@ function IncomeDialog({ onClose }: { onClose: () => void }) {
   };
 
   return (
-    <Modal title="Minha renda por mês" onClose={onClose} size="sm">
+    <Modal title={t(m.income)} onClose={onClose} size="sm">
       <form onSubmit={save} noValidate>
-        <AmountField id="profile-salary" label="Salário ou renda principal" cents={salary} onCentsChange={setSalary} />
+        <AmountField id="profile-salary" label={t(m.salary)} cents={salary} onCentsChange={setSalary} />
         <div style={{ height: '0.75em' }} />
-        <AmountField id="profile-extra" label="Extras (bicos, pensão…)" cents={extra} onCentsChange={setExtra} />
+        <AmountField id="profile-extra" label={t(m.extra)} cents={extra} onCentsChange={setExtra} />
         {tried && salary + extra <= 0 && (
           <p className={txStyles.errorText} role="alert">
-            Informe quanto entra por mês.
+            {t(m.incomeError)}
           </p>
         )}
         <p style={{ fontSize: '0.9em', opacity: 0.8, margin: '0.9em 0' }}>
-          Vale para os limites sugeridos, o plano da IA e os próximos meses. O que já entrou neste mês continua em
-          Transações.
+          {t(m.incomeNote)}
         </p>
         <div className={txStyles.formActions}>
           <Button variant="ghost" onClick={onClose}>
-            Cancelar
+            {t(m.cancel)}
           </Button>
           <Button variant="primary" type="submit">
-            <LuCheck size={18} /> Salvar renda
+            <LuCheck size={18} /> {t(m.saveIncome)}
           </Button>
         </div>
       </form>
@@ -68,6 +71,7 @@ function IncomeDialog({ onClose }: { onClose: () => void }) {
 
 /** Nova senha: pede o link de redefinição e, em desenvolvimento (sem e-mail configurado), já aplica. */
 function PasswordDialog({ onClose }: { onClose: () => void }) {
+  const t = useT();
   const { user } = useAuth();
   const [password, setPassword] = useState('');
   const [repeat, setRepeat] = useState('');
@@ -78,36 +82,36 @@ function PasswordDialog({ onClose }: { onClose: () => void }) {
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user) return;
-    if (!strong) return setMsg({ ok: false, text: 'A senha precisa ter 8 caracteres ou mais, com letra e número.' });
-    if (password !== repeat) return setMsg({ ok: false, text: 'As senhas não são iguais.' });
+    if (!strong) return setMsg({ ok: false, text: t(m.weak) });
+    if (password !== repeat) return setMsg({ ok: false, text: t(m.different) });
     setBusy(true);
     try {
       const token = await forgotPasswordRemote(user.email);
       if (token) {
         await resetPasswordRemote(token, password);
-        setMsg({ ok: true, text: 'Senha trocada! Use a nova senha no próximo login.' });
+        setMsg({ ok: true, text: t(m.changed) });
       } else {
-        setMsg({ ok: true, text: `Enviamos um link para ${user.email}. Abra o e-mail para confirmar a nova senha.` });
+        setMsg({ ok: true, text: t(m.linkSent, { email: user.email }) });
       }
     } catch (err) {
-      setMsg({ ok: false, text: err instanceof Error ? err.message : 'Não deu para trocar a senha agora. Tente de novo.' });
+      setMsg({ ok: false, text: err instanceof Error ? err.message : t(m.passwordFailed) });
     } finally {
       setBusy(false);
     }
   };
 
   return (
-    <Modal title="Trocar senha" onClose={onClose} size="sm">
+    <Modal title={t(m.password)} onClose={onClose} size="sm">
       {user?.provider === 'google' ? (
-        <p>Você entra com o Google, então a senha é a da sua conta Google.</p>
+        <p>{t(m.googleUser)}</p>
       ) : (
         <form onSubmit={save} noValidate style={{ display: 'grid', gap: '0.75em' }}>
           <label className={txStyles.metaField}>
-            Nova senha
+            {t(m.newPassword)}
             <input type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />
           </label>
           <label className={txStyles.metaField}>
-            Repita a nova senha
+            {t(m.repeatPassword)}
             <input type="password" autoComplete="new-password" value={repeat} onChange={(e) => setRepeat(e.target.value)} />
           </label>
           {msg && (
@@ -117,11 +121,11 @@ function PasswordDialog({ onClose }: { onClose: () => void }) {
           )}
           <div className={txStyles.formActions}>
             <Button variant="ghost" onClick={onClose}>
-              {msg?.ok ? 'Fechar' : 'Cancelar'}
+              {t(msg?.ok ? m.close : m.cancel)}
             </Button>
             {!msg?.ok && (
               <Button variant="primary" type="submit" disabled={busy}>
-                <LuCheck size={18} /> Trocar senha
+                <LuCheck size={18} /> {t(m.password)}
               </Button>
             )}
           </div>
@@ -137,6 +141,7 @@ function PasswordDialog({ onClose }: { onClose: () => void }) {
  * O número fica criptografado no servidor; aqui só aparece mascarado.
  */
 function WhatsAppDialog({ onClose }: { onClose: () => void }) {
+  const t = useT();
   const { user, saveWhatsAppPhone, verifyWhatsAppCode } = useAuth();
   const [phone, setPhone] = useState('');
   const [code, setCode] = useState('');
@@ -154,18 +159,18 @@ function WhatsAppDialog({ onClose }: { onClose: () => void }) {
       // Campo vazio = remover o número e desligar os lembretes.
       const result = await saveWhatsAppPhone(trimmed);
       if (!trimmed) {
-        setMsg({ ok: true, text: 'WhatsApp removido. Você não recebe mais lembretes.' });
+        setMsg({ ok: true, text: t(m.removed) });
         setPhone('');
       } else if (result.pendingVerification) {
         setAwaitingCode(true);
         setDevCode(result.devCode ?? null);
       } else {
-        setMsg({ ok: true, text: 'Pronto! Você vai receber os lembretes nesse WhatsApp.' });
+        setMsg({ ok: true, text: t(m.saved) });
       }
     } catch (err) {
       setMsg({
         ok: false,
-        text: err instanceof Error ? err.message : 'Não consegui salvar agora. Tente de novo.',
+        text: err instanceof Error ? err.message : t(m.saveFailed),
       });
     } finally {
       setBusy(false);
@@ -178,14 +183,14 @@ function WhatsAppDialog({ onClose }: { onClose: () => void }) {
     setMsg(null);
     try {
       await verifyWhatsAppCode(code.trim());
-      setMsg({ ok: true, text: 'Número confirmado! Você vai receber os lembretes nesse WhatsApp.' });
+      setMsg({ ok: true, text: t(m.confirmed) });
       setAwaitingCode(false);
       setPhone('');
       setCode('');
     } catch (err) {
       setMsg({
         ok: false,
-        text: err instanceof Error ? err.message : 'Não consegui confirmar agora. Tente de novo.',
+        text: err instanceof Error ? err.message : t(m.confirmFailed),
       });
     } finally {
       setBusy(false);
@@ -193,15 +198,15 @@ function WhatsAppDialog({ onClose }: { onClose: () => void }) {
   };
 
   return (
-    <Modal title="Lembretes no WhatsApp" onClose={onClose} size="sm">
+    <Modal title={t(m.whatsapp)} onClose={onClose} size="sm">
       {awaitingCode ? (
         <form onSubmit={confirm} noValidate style={{ display: 'grid', gap: '0.75em' }}>
           <p style={{ fontSize: '0.9em', opacity: 0.85, margin: 0 }}>
-            Enviamos um código de 6 dígitos no seu WhatsApp. Digite ele aqui para ativar os lembretes.
-            {devCode ? ` (Teste: ${devCode})` : ''}
+            {t(m.codeSent)}
+            {devCode ? t(m.testCode, { code: devCode }) : ''}
           </p>
           <label className={txStyles.metaField}>
-            Código do WhatsApp
+            {t(m.code)}
             <input
               type="text"
               inputMode="numeric"
@@ -218,10 +223,10 @@ function WhatsAppDialog({ onClose }: { onClose: () => void }) {
           )}
           <div className={txStyles.formActions}>
             <Button variant="ghost" onClick={() => setAwaitingCode(false)}>
-              Voltar
+              {t(m.back)}
             </Button>
             <Button variant="primary" type="submit" disabled={busy || code.trim().length < 6}>
-              <LuCheck size={18} /> {busy ? 'Confirmando…' : 'Confirmar número'}
+              <LuCheck size={18} /> {t(busy ? m.confirming : m.confirmNumber)}
             </Button>
           </div>
         </form>
@@ -229,11 +234,11 @@ function WhatsAppDialog({ onClose }: { onClose: () => void }) {
         <form onSubmit={save} noValidate style={{ display: 'grid', gap: '0.75em' }}>
           <p style={{ fontSize: '0.9em', opacity: 0.85, margin: 0 }}>
             {user?.phoneMasked
-              ? `WhatsApp atual: ${user.phoneMasked}. Digite um novo número para trocar, ou deixe vazio para remover.`
-              : 'Digite seu WhatsApp com DDD para receber lembretes de boletos e das suas metas. Sem número cadastrado, os lembretes vão por e-mail.'}
+              ? t(m.current, { phone: user.phoneMasked })
+              : t(m.intro)}
           </p>
           <label className={txStyles.metaField}>
-            WhatsApp com DDD
+            {t(m.phone)}
             <input
               type="tel"
               inputMode="tel"
@@ -249,15 +254,15 @@ function WhatsAppDialog({ onClose }: { onClose: () => void }) {
             </p>
           )}
           <p style={{ fontSize: '0.8em', opacity: 0.7, margin: 0 }}>
-            Usamos seu número só para enviar os lembretes que você pedir. Nada de propaganda.
+            {t(m.privacy)}
           </p>
           <div className={txStyles.formActions}>
             <Button variant="ghost" onClick={onClose}>
-              {msg?.ok ? 'Fechar' : 'Cancelar'}
+              {t(msg?.ok ? m.close : m.cancel)}
             </Button>
             {!msg?.ok && (
               <Button variant="primary" type="submit" disabled={busy}>
-                <LuCheck size={18} /> {busy ? 'Salvando…' : 'Salvar WhatsApp'}
+                <LuCheck size={18} /> {t(busy ? m.saving : m.saveWhatsapp)}
               </Button>
             )}
           </div>
@@ -273,6 +278,7 @@ function WhatsAppDialog({ onClose }: { onClose: () => void }) {
  * e a pessoa continua logada (não fica a impressão de que apagou sem apagar).
  */
 function DeleteDialog({ onClose }: { onClose: () => void }) {
+  const t = useT();
   const { user, logout } = useAuth();
   const isGoogle = user?.provider === 'google';
   const [secret, setSecret] = useState('');
@@ -289,20 +295,20 @@ function DeleteDialog({ onClose }: { onClose: () => void }) {
     } catch (err) {
       setMsg({
         ok: false,
-        text: err instanceof Error ? err.message : 'Não consegui excluir agora. Tente de novo.',
+        text: err instanceof Error ? err.message : t(m.deleteFailed),
       });
       setBusy(false);
     }
   };
 
   return (
-    <Modal title="Excluir minha conta" onClose={onClose} role="alertdialog" size="sm">
+    <Modal title={t(m.delete)} onClose={onClose} role="alertdialog" size="sm">
       <form onSubmit={confirm} noValidate style={{ display: 'grid', gap: '0.75em' }}>
         <p style={{ margin: 0 }}>
-          Isso apaga <b>todos os seus dados</b>: transações, boletos, limites e metas. <b>Não dá para desfazer.</b>
+          <Rich msg={m.deleteText} tags={{ b: (x) => <b>{x}</b> }} />
         </p>
         <label className={txStyles.metaField}>
-          {isGoogle ? `Digite seu e-mail (${user?.email ?? ''}) para confirmar` : 'Digite sua senha para confirmar'}
+          {isGoogle ? t(m.typeEmail, { email: user?.email ?? '' }) : t(m.typePassword)}
           <input
             type={isGoogle ? 'email' : 'password'}
             autoComplete={isGoogle ? 'email' : 'current-password'}
@@ -317,10 +323,10 @@ function DeleteDialog({ onClose }: { onClose: () => void }) {
         )}
         <div className={txStyles.formActions}>
           <Button variant="ghost" onClick={onClose}>
-            Não, manter
+            {t(m.keep)}
           </Button>
           <Button variant="danger" type="submit" disabled={busy || !secret.trim()}>
-            <LuTrash2 size={17} /> {busy ? 'Excluindo…' : 'Sim, excluir'}
+            <LuTrash2 size={17} /> {t(busy ? m.deleting : m.yesDelete)}
           </Button>
         </div>
       </form>

@@ -1,6 +1,11 @@
 import type { AiPlanAction } from '../types/auth';
 import { ApiError, apiRequest, readAuthToken } from './apiClient';
 import { brlInt } from '../utils/format';
+import { tr } from '../i18n';
+import { aiLocalMsg as L, chatMsg } from '../i18n/messages/assistant';
+import { budgetName } from '../data/transactionCategories';
+
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /**
  * Plano com IA e Assistente do Paggo.
@@ -58,7 +63,8 @@ export function buildAiUiContext(input: {
   const top = input.budgets.filter((b) => b.limit > 0).sort((a, b) => b.spent / b.limit - a.spent / a.limit)[0];
   return {
     foodLeft: food && food.limit > 0 ? food.limit - food.spent : null,
-    foodLabel: food?.name ?? 'alimentação',
+    // Nome no idioma da tela (o salvo no perfil está em português)
+    foodLabel: food ? budgetName(food.id, food.name) : tr(L.food),
     goalId: input.goal?.id,
     goalTitle: input.goal?.title,
     goalLeft: input.goal ? input.goal.left : null,
@@ -67,7 +73,7 @@ export function buildAiUiContext(input: {
     subsTotal: input.subscriptionsTotal,
     monthIncome: input.income,
     monthExpense: input.expense,
-    topCatLabel: top?.name,
+    topCatLabel: top ? budgetName(top.id, top.name) : undefined,
     topCatLimit: top?.limit,
     topCatSpent: top?.spent,
   };
@@ -81,15 +87,17 @@ export function localPlan(ui: AiUiContext): AiPlanAction[] {
   const balance = (ui.monthIncome ?? 0) - (ui.monthExpense ?? 0);
 
   if (ui.goalLeft != null && ui.goalLeft > 0) {
+    const value = brlInt(ui.goalPerMonth || suggestedSaving(ui.goalLeft, ui.monthIncome ?? 0));
+    const left = brlInt(ui.goalLeft);
     actions.push({
-      text: `Guarde **${brlInt(ui.goalPerMonth || suggestedSaving(ui.goalLeft, ui.monthIncome ?? 0))} por mês** no cofrinho${ui.goalTitle ? ` "${ui.goalTitle}"` : ''}.`,
-      detail: `Faltam ${brlInt(ui.goalLeft)} para a meta${ui.goalPct ? ` (${ui.goalPct}% completa)` : ''}.`,
+      text: ui.goalTitle ? tr(L.goalText, { value, name: ui.goalTitle }) : tr(L.goalTextNoName, { value }),
+      detail: ui.goalPct ? tr(L.goalDetail, { value: left, pct: ui.goalPct }) : tr(L.goalDetailNoPct, { value: left }),
       tag: 'Meta',
     });
   } else {
     actions.push({
-      text: 'Crie um cofrinho e guarde um valor fixo por mês.',
-      detail: 'Uma reserva evita aperto quando aparece gasto inesperado.',
+      text: tr(L.noGoalText),
+      detail: tr(L.noGoalDetail),
       tag: 'Meta',
     });
   }
@@ -97,34 +105,34 @@ export function localPlan(ui: AiUiContext): AiPlanAction[] {
   if (ui.topCatLabel && ui.topCatLimit) {
     const weekly = Math.max(10, Math.round(((ui.topCatLimit - (ui.topCatSpent ?? 0)) / 4)));
     actions.push({
-      text: `Tente gastar até **${brlInt(weekly)} por semana** em ${ui.topCatLabel.toLowerCase()}.`,
-      detail: `Já saiu ${brlInt(ui.topCatSpent ?? 0)} do teto de ${brlInt(ui.topCatLimit)}.`,
+      text: tr(L.weekText, { value: brlInt(weekly), name: ui.topCatLabel.toLowerCase() }),
+      detail: tr(L.weekDetail, { spent: brlInt(ui.topCatSpent ?? 0), limit: brlInt(ui.topCatLimit) }),
       tag: 'Economia',
     });
   } else {
     actions.push({
-      text: 'Defina um teto para a categoria que mais pesa no mês.',
-      detail: 'O Paggo avisa quando chegar perto de 80% do combinado.',
+      text: tr(L.noLimitText),
+      detail: tr(L.noLimitDetail),
       tag: 'Economia',
     });
   }
 
   if (balance < 0) {
     actions.push({
-      text: `O mês fechou **${brlInt(-balance)} no vermelho**.`,
-      detail: 'Corte o maior gasto por impulso primeiro — é o ajuste mais rápido.',
+      text: tr(L.redText, { value: brlInt(-balance) }),
+      detail: tr(L.redDetail),
       tag: 'Atenção',
     });
   } else if (ui.subsTotal) {
     actions.push({
-      text: `Suas assinaturas somam **${brlInt(ui.subsTotal)}/mês** (${brlInt(ui.subsTotal * 12)}/ano).`,
-      detail: 'Cancelar a que você menos usa já libera dinheiro para a meta.',
+      text: tr(L.subsText, { month: brlInt(ui.subsTotal), year: brlInt(ui.subsTotal * 12) }),
+      detail: tr(L.subsDetail),
       tag: 'Dica',
     });
   } else {
     actions.push({
-      text: `Ainda sobram **${brlInt(Math.max(balance, 0))}** no plano do mês.`,
-      detail: 'Anote os gastos do dia a dia para ver para onde esse valor vai.',
+      text: tr(L.leftText, { value: brlInt(Math.max(balance, 0)) }),
+      detail: tr(L.leftDetail),
       tag: 'Dica',
     });
   }
@@ -151,57 +159,73 @@ export async function fetchAiPlan(ui: AiUiContext): Promise<{ actions: AiPlanAct
 
 /* ---------------------------- Assistente ---------------------------- */
 
+/**
+ * Palavras que o assistente reconhece. As em inglês só valem como palavra inteira, para não
+ * casar com pedaços de palavras em português ("late" em "chocolate", "trip" em "tripé").
+ * (\b não serve: para ele, "é" já é fim de palavra.)
+ */
+const words = (pt: string, en: string) => new RegExp(`${pt}|(?<!\\p{L})(?:${en})(?!\\p{L})`, 'u');
 /** Pedido de dica para gastar menos (não é "posso gastar?"). */
-const WANTS_TIPS = /economiz|gastar menos|cortar|reduzir|diminuir|poupar|dica/;
+const WANTS_TIPS = words('economiz|gastar menos|cortar|reduzir|diminuir|poupar|dica', 'save money|spend less|cut|reduce|tips?');
+const FOOD_WORDS = words('pizza|ifood|delivery|lanche|comida|mercado|aliment|restaurante', 'food|groceries|grocery|snacks?');
+const ORDER_WORDS = words('pizza|ifood|delivery|lanche|hamburg|restaurante|comer fora|pedir', 'burgers?|eat out|order|takeout');
+const GOAL_WORDS = words('meta|viagem|cofrinho|guardar|juntar|falta', 'goals?|trip|piggy bank|save|saving');
+const BILL_WORDS = words('boleto|atrasar|vencer|luz|conta|multa', 'bills?|late|due|fine');
+const SUBS_WORDS = words('assinatura|netflix|spotify|streaming|prime', 'subscriptions?');
+const BALANCE_WORDS = words('saldo|quanto tenho|quanto sobrou|sobrou', 'balance|how much do i have|left over');
+const DEPOSIT_WORDS = words('guardar|depositar|aporte|juntar|cofrinho|meta', 'save|deposit|piggy bank|goals?');
+const QUESTION_WORDS = words('quanto|qual|como|posso|por que|porque', 'how|what|can i|why');
+const DELIVERY_WORDS = words('pizza|ifood|delivery|lanche|hamburg|restaurante', 'burgers?|takeout');
+const SPENT_WORDS = words('gastei|comprei|paguei', 'spent|bought|paid');
 
 /** Respostas locais do assistente: espelha o fallback do servidor com os números da tela. */
 export function localChat(message: string, ui: AiUiContext): string {
   const m = message.toLowerCase();
+  const food = ui.foodLabel ?? tr(L.food);
+  const foodShort = ui.foodLabel ?? tr(L.foodShort);
 
   // "como economizar no delivery?" → dica de economia (antes caía no "pode pedir")
   if (WANTS_TIPS.test(m)) {
-    if (ui.foodLeft != null && /pizza|ifood|delivery|lanche|comida|mercado|aliment|restaurante/.test(m)) {
+    if (ui.foodLeft != null && FOOD_WORDS.test(m)) {
       return ui.foodLeft > 0
-        ? `Em ${ui.foodLabel ?? 'alimentação'} ainda restam ${brlInt(ui.foodLeft)} do teto. Troque um pedido por comida de casa e anote cada gasto: já faz diferença.`
-        : `${ui.foodLabel ?? 'Alimentação'} já passou do teto este mês. Segure essa categoria até a virada e combine um valor por semana no mês que vem.`;
+        ? tr(L.tipFoodLeft, { name: food, value: brlInt(ui.foodLeft) })
+        : tr(L.tipFoodOver, { name: ui.foodLabel ?? cap(tr(L.food)) });
     }
     if (ui.topCatLabel && ui.topCatLimit) {
-      return `O primeiro corte mais fácil é ${ui.topCatLabel.toLowerCase()}: já saiu ${brlInt(ui.topCatSpent ?? 0)} do teto de ${brlInt(ui.topCatLimit)}. Segurar essa categoria até o fim do mês já ajuda bastante.`;
+      return tr(L.tipTop, { name: ui.topCatLabel.toLowerCase(), spent: brlInt(ui.topCatSpent ?? 0), limit: brlInt(ui.topCatLimit) });
     }
-    return 'Comece pelo que mais pesa: veja "Onde você mais gastou" nos Insights e crie um limite para essa categoria. O Paggo avisa quando chegar em 80%.';
+    return tr(L.tipGeneric);
   }
 
-  if (/pizza|ifood|delivery|lanche|hamburg|restaurante|comer fora|pedir/.test(m)) {
-    if (ui.foodLeft == null) {
-      return 'Pode pedir com tranquilidade — você ainda não definiu teto para comida. Se quiser, crie um limite na aba Limites para o Paggo te avisar antes de apertar.';
-    }
-    if (ui.foodLeft <= 0) return `Melhor deixar para amanhã: o teto de ${ui.foodLabel ?? 'comida'} já estourou. Se pedir, passa do combinado do mês.`;
-    if (ui.foodLeft <= 100) return `Dá, mas com cuidado: só restam ${brlInt(ui.foodLeft)} no teto de ${ui.foodLabel ?? 'comida'}. Que tal dividir a conta?`;
-    return `Pode pedir! Ainda restam ${brlInt(ui.foodLeft)} no teto de ${ui.foodLabel ?? 'comida'} este mês.`;
+  if (ORDER_WORDS.test(m)) {
+    if (ui.foodLeft == null) return tr(L.orderNoLimit);
+    if (ui.foodLeft <= 0) return tr(L.orderOver, { name: foodShort });
+    if (ui.foodLeft <= 100) return tr(L.orderCareful, { name: foodShort, value: brlInt(ui.foodLeft) });
+    return tr(L.orderOk, { name: foodShort, value: brlInt(ui.foodLeft) });
   }
 
-  if (/meta|viagem|cofrinho|guardar|juntar|falta/.test(m)) {
+  if (GOAL_WORDS.test(m)) {
     if (ui.goalLeft != null && ui.goalLeft > 0) {
-      return `Faltam ${brlInt(ui.goalLeft)}${ui.goalTitle ? ` para "${ui.goalTitle}"` : ' para a meta'}. Você já guardou ${ui.goalPct ?? 0}% — cada depósito, mesmo pequeno, encurta o caminho.`;
+      const vars = { value: brlInt(ui.goalLeft), name: ui.goalTitle ?? '', pct: ui.goalPct ?? 0 };
+      return tr(ui.goalTitle ? L.goalLeft : L.goalLeftNoName, vars);
     }
-    return 'Você ainda não tem uma meta em andamento. Que tal criar um cofrinho na aba Metas? Pode ser viagem, reserva ou o que quiser.';
+    return tr(L.noGoal);
   }
 
-  if (/boleto|atrasar|vencer|luz|conta|multa/.test(m)) {
-    return 'Boletos atrasados costumam ter multa e juros por dia — quanto antes pagar, menos pesa. Se estiver apertado, veja no Dashboard qual vence primeiro e pague esse.';
+  if (BILL_WORDS.test(m)) return tr(L.bills);
+
+  if (SUBS_WORDS.test(m)) {
+    if (ui.subsTotal) return tr(L.subs, { month: brlInt(ui.subsTotal), year: brlInt(ui.subsTotal * 12) });
+    return tr(L.noSubs);
   }
 
-  if (/assinatura|netflix|spotify|streaming|prime/.test(m)) {
-    if (ui.subsTotal) return `Suas assinaturas somam ${brlInt(ui.subsTotal)} por mês — ${brlInt(ui.subsTotal * 12)} por ano. Usa todas? Cancelar uma já libera dinheiro para o cofrinho.`;
-    return 'Você não cadastrou assinaturas no onboarding. Se tiver alguma, vale anotar para o Paggo somar no mês.';
-  }
-
-  if (/saldo|quanto tenho|quanto sobrou|sobrou/.test(m)) {
+  if (BALANCE_WORDS.test(m)) {
     const balance = (ui.monthIncome ?? 0) - (ui.monthExpense ?? 0);
-    return `Este mês entraram ${brlInt(ui.monthIncome ?? 0)} e saíram ${brlInt(ui.monthExpense ?? 0)}. ${balance >= 0 ? `Sobraram ${brlInt(balance)} até agora.` : `Faltam ${brlInt(-balance)} para fechar no azul.`}`;
+    const head = tr(L.balance, { in: brlInt(ui.monthIncome ?? 0), out: brlInt(ui.monthExpense ?? 0) });
+    return head + (balance >= 0 ? tr(L.balanceLeft, { value: brlInt(balance) }) : tr(L.balanceShort, { value: brlInt(-balance) }));
   }
 
-  return 'Posso ajudar com limites, boletos, assinaturas e metas. Tente perguntar: "Posso pedir pizza hoje?" ou "Quanto falta para minha meta?".';
+  return tr(L.help);
 }
 
 export interface ChatAction {
@@ -214,13 +238,13 @@ export interface ChatAction {
 function localActionsFor(message: string, ui: AiUiContext): ChatAction[] {
   const m = message.toLowerCase();
   const actions: ChatAction[] = [];
-  if (/guardar|depositar|aporte|juntar|cofrinho|meta/.test(m) && ui.goalId != null && (ui.goalLeft ?? 0) > 0) {
-    actions.push({ type: 'deposit-goal', label: 'Guardar R$ 50 agora', target: ui.goalId });
+  if (DEPOSIT_WORDS.test(m) && ui.goalId != null && (ui.goalLeft ?? 0) > 0) {
+    actions.push({ type: 'deposit-goal', label: tr(chatMsg.actionDeposit), target: ui.goalId });
   }
-  const isQuestion = /quanto|qual|como|posso|por que|porque/.test(m);
-  const food = /pizza|ifood|delivery|lanche|hamburg|restaurante/.test(m);
-  if (!WANTS_TIPS.test(m) && (food || (!isQuestion && /gastei|comprei|paguei/.test(m)))) {
-    actions.push({ type: 'log-expense', label: 'Anotar esse gasto', target: food ? 'alimentacao' : 'outros' });
+  const isQuestion = QUESTION_WORDS.test(m);
+  const food = DELIVERY_WORDS.test(m);
+  if (!WANTS_TIPS.test(m) && (food || (!isQuestion && SPENT_WORDS.test(m)))) {
+    actions.push({ type: 'log-expense', label: tr(chatMsg.actionLog), target: food ? 'alimentacao' : 'outros' });
   }
   return actions;
 }

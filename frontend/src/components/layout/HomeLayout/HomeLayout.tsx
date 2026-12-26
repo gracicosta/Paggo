@@ -13,6 +13,8 @@ import { monthLabel } from '../../../utils/dates';
 import { useTransactions } from '../../../context/TransactionsContext';
 import { useAuth } from '../../../context/AuthContext';
 import styles from './HomeLayout.module.css';
+import { useT } from '../../../i18n';
+import { syncMsg } from '../../../i18n/messages/assistant';
 
 // Cada tela interna vem num arquivo próprio: os gráficos (Recharts) só baixam com o Início (#37)
 const loadDashboard = () => import('../../../pages/Dashboard/Dashboard');
@@ -39,6 +41,7 @@ const TX_VIEWS = ['lancamentos', 'limites', 'boletos'] as const satisfies readon
  * Tema e aba salvos ficam nos hooks useThemePreference e useStoredPage.
  */
 export function HomeLayout() {
+  const t = useT();
   const [dark, toggleTheme] = useThemePreference();
   // Acessibilidade (Slide 7): paleta, letra legível e tamanho da fonte reagem ao menu do topo
   const { prefs } = usePrefs();
@@ -105,8 +108,8 @@ export function HomeLayout() {
       <div className={styles.inner}>
         {syncPending && (
           <div className={styles.syncBanner} role="alert">
-            <span>Não consegui salvar suas últimas mudanças no servidor.</span>
-            <button type="button" onClick={retrySync}>Tentar de novo</button>
+            <span>{t(syncMsg.failed)}</span>
+            <button type="button" onClick={retrySync}>{t(syncMsg.retry)}</button>
           </div>
         )}
         <TopNav

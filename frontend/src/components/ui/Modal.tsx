@@ -1,6 +1,8 @@
 import { useEffect, useRef } from 'react';
 import { LuX } from 'react-icons/lu';
 import styles from './Modal.module.css';
+import { useT } from '../../i18n';
+import { commonMsg } from '../../i18n/messages/common';
 
 interface Props {
   title: string;
@@ -13,6 +15,7 @@ interface Props {
 
 /** Janela por cima da tela. Fecha com Esc, no X ou clicando fora; o foco volta para onde estava. */
 export function Modal({ title, onClose, children, role = 'dialog', size = 'md' }: Props) {
+  const t = useT();
   const boxRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef(onClose);
   useEffect(() => {
@@ -66,7 +69,7 @@ export function Modal({ title, onClose, children, role = 'dialog', size = 'md' }
       >
         <header className={styles.modalHead}>
           <h2 id="paggo-modal-title">{title}</h2>
-          <button type="button" data-close className={styles.closeBtn} onClick={onClose} aria-label="Fechar">
+          <button type="button" data-close className={styles.closeBtn} onClick={onClose} aria-label={t(commonMsg.close)}>
             <LuX size={18} />
           </button>
         </header>
