@@ -7,6 +7,7 @@ import { datesMsg } from '../../i18n/messages/dates';
 import type { Transaction } from '../../types/transactions';
 import type { CategoryBudgetItem, FixedBillItem } from '../../types/auth';
 import { buildLimitRows, type LimitRowData } from './limitUtils';
+import { txMsg } from '../../i18n/messages/transactions';
 
 /** Cor da categoria: a própria na paleta padrão, ou a da paleta de daltonismo escolhida. */
 export const catColor = (id: string, palette: PaletteId, dark: boolean) =>
@@ -56,10 +57,11 @@ export function impulseComparison(impulseTotal: number, fixedBills: FixedBillIte
   const times = Math.floor(impulseTotal / bill.value);
   const name = bill.title
     .replace(/^(Conta de|Plano de)\s+/i, '')
+    .replace(/\s+bill$/i, '')
     .split(/[/(]/)[0]
     .trim()
     .toLowerCase();
-  return `Dava para pagar ${times} ${times === 1 ? 'mês' : 'meses'} de ${name}.`;
+  return tr(txMsg.couldPay, { n: times, months: tr(times === 1 ? txMsg.monthOne : txMsg.monthMany), name });
 }
 
 /** Aviso de limite do cartão "Para onde foi o dinheiro" (mesma conta da aba Limites). */

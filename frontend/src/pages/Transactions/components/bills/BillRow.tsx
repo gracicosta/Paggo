@@ -6,6 +6,9 @@ import { brl } from '../../../../utils/format';
 import { catColor } from '../../transactionUtils';
 import { billIcon, isOpen, stateLabel, type BillView } from '../../../../utils/billUtils';
 import styles from '../../Bills.module.css';
+import { useT } from '../../../../i18n';
+import { billsMsg as bm, txCommonMsg as tc } from '../../../../i18n/messages/transactions';
+import { shortDayMonth } from '../../../../utils/dates';
 
 export interface BillRowProps {
   view: BillView;
@@ -29,13 +32,14 @@ const PILL_CLASS: Record<BillView['state'], string> = {
 
 /** Uma linha da lista: ícone, nome, quando vence, selo, valor e o botão grande "Já paguei". */
 export function BillRow({ view, monthKey, palette, dark, onPay, onEdit }: BillRowProps) {
+  const t = useT();
   const { bill, state, day } = view;
   // createElement: o ícone vem de uma tabela (luz, água…), não é um componente novo a cada render
   const icon = createElement(billIcon(bill), { size: 22 });
   const color = catColor(bill.category, palette, dark);
-  const date = `${String(day).padStart(2, '0')}/${monthKey.slice(5)}`;
+  const date = shortDayMonth(day, Number(monthKey.slice(5)) - 1);
   const when =
-    state === 'today' ? `Vence hoje, ${date}` : state === 'late' || state === 'paid' || state === 'closed' ? `Venceu dia ${date}` : `Vence dia ${date}`;
+    t(state === 'today' ? bm.whenToday : state === 'late' || state === 'paid' || state === 'closed' ? bm.whenWas : bm.whenIs, { date });
   const strong = state === 'late' || state === 'today';
 
   return (
@@ -62,14 +66,14 @@ export function BillRow({ view, monthKey, palette, dark, onPay, onEdit }: BillRo
             type="button"
             className={strong ? styles.payMain : styles.payOutline}
             onClick={() => onPay(bill.id)}
-            aria-label={`Já paguei ${bill.title}`}
+            aria-label={t(bm.iPaidLabel, { name: bill.title })}
           >
-            <LuCheck size={18} aria-hidden="true" /> Já paguei
+            <LuCheck size={18} aria-hidden="true" /> {t(bm.iPaid)}
           </button>
         )}
-        <button type="button" className={styles.editBtn} onClick={() => onEdit(bill.id)} aria-label={`Editar ${bill.title}`} title="Editar">
+        <button type="button" className={styles.editBtn} onClick={() => onEdit(bill.id)} aria-label={t(tc.editItem, { name: bill.title })} title={t(tc.edit)}>
           <LuPencil size={17} aria-hidden="true" />
-          {!isOpen(state) && <span>Editar</span>}
+          {!isOpen(state) && <span>{t(tc.edit)}</span>}
         </button>
       </div>
     </li>

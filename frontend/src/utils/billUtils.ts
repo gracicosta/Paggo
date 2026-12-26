@@ -3,7 +3,9 @@ import { LuBookOpen, LuBuilding2, LuDroplet, LuHouse, LuSmartphone, LuWifi, LuZa
 import type { FixedBillItem, SubscriptionItem } from '../types/auth';
 import { categoryById } from '../data/transactionCategories';
 import { toIsoMonth } from './dates';
-import { plural } from './format';
+import { tr, type Msg } from '../i18n';
+import { billsMsg as bm } from '../i18n/messages/transactions';
+import { shortDayMonth } from './dates';
 
 /**
  * Contas da aba "Boletos e assinaturas" de Transações.
@@ -53,26 +55,26 @@ export function billView(bill: FixedBillItem, monthKey: string, today = new Date
 export function stateLabel(v: BillView) {
   switch (v.state) {
     case 'paid':
-      return 'Pago';
+      return tr(bm.statePaid);
     case 'late':
-      return `Venceu há ${plural(-v.daysUntil, 'dia', 'dias')}`;
+      return v.daysUntil === -1 ? tr(bm.stateLateOne) : tr(bm.stateLate, { n: -v.daysUntil });
     case 'today':
-      return 'Vence hoje';
+      return tr(bm.stateToday);
     case 'soon':
-      return v.daysUntil === 1 ? 'Vence amanhã' : `Vence em ${v.daysUntil} dias`;
+      return v.daysUntil === 1 ? tr(bm.stateTomorrow) : tr(bm.stateIn, { n: v.daysUntil });
     case 'closed':
-      return 'Mês encerrado';
+      return tr(bm.stateClosed);
     default:
-      return `Vence dia ${String(v.day).padStart(2, '0')}`;
+      return tr(bm.stateDay, { day: String(v.day).padStart(2, '0') });
   }
 }
 
 /** Grupos da lista, nesta ordem. */
-export const GROUPS: { id: string; title: string; states: BillState[] }[] = [
-  { id: 'attention', title: 'Precisa de atenção', states: ['late', 'today'] },
-  { id: 'next', title: 'Próximos dias', states: ['soon', 'later'] },
-  { id: 'paid', title: 'Já pagos', states: ['paid'] },
-  { id: 'closed', title: 'Boletos do mês', states: ['closed'] },
+export const GROUPS: { id: string; title: Msg; states: BillState[] }[] = [
+  { id: 'attention', title: bm.groupAttention, states: ['late', 'today'] },
+  { id: 'next', title: bm.groupNext, states: ['soon', 'later'] },
+  { id: 'paid', title: bm.groupPaid, states: ['paid'] },
+  { id: 'closed', title: bm.groupClosed, states: ['closed'] },
 ];
 
 export const isOpen = (s: BillState) => s === 'late' || s === 'today' || s === 'soon' || s === 'later';
@@ -124,7 +126,9 @@ export const SERVICE_LABEL: Record<SubscriptionItem['service'], string> = {
   netflix: 'Netflix',
   spotify: 'Spotify',
   amazon: 'Amazon Prime',
-  other: 'Outro',
+  get other() {
+    return tr(bm.otherService);
+  },
 };
 
 export const SERVICE_COLOR: Record<SubscriptionItem['service'], string> = {
@@ -160,6 +164,6 @@ export function nextCharge(dueDay: number, today = new Date()) {
   return new Date(y, m + 1, clamp(y, m + 1));
 }
 
-export const ddmm = (d: Date) => `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`;
+export const ddmm = (d: Date) => shortDayMonth(d.getDate(), d.getMonth());
 
 export const newId = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;

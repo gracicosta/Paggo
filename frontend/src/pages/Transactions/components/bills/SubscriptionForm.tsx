@@ -8,6 +8,9 @@ import { DayField } from './DayField';
 import txStyles from '../../Transactions.module.css';
 import styles from '../../Bills.module.css';
 import { Button } from '../../../../components/ui/Button';
+import { useT } from '../../../../i18n';
+import { Rich } from '../../../../i18n/Rich';
+import { billsMsg as bm, txCommonMsg as tc } from '../../../../i18n/messages/transactions';
 
 export interface SubscriptionFormProps {
   sub?: SubscriptionItem;
@@ -21,6 +24,7 @@ const SERVICES = Object.keys(SERVICE_LABEL) as SubscriptionItem['service'][];
 
 /** Nova assinatura / editar: serviço, plano (preenche nome e preço oficial), valor e dia da cobrança. */
 export function SubscriptionForm({ sub, prices, onSave, onRemove, onCancel }: SubscriptionFormProps) {
+  const t = useT();
   const [service, setService] = useState<SubscriptionItem['service']>(sub?.service ?? 'netflix');
   const [name, setName] = useState(sub?.name ?? '');
   const [cents, setCents] = useState(Math.round((sub?.price ?? 0) * 100));
@@ -29,8 +33,8 @@ export function SubscriptionForm({ sub, prices, onSave, onRemove, onCancel }: Su
   const [confirmRemove, setConfirmRemove] = useState(false);
 
   const plans = officialPlans(service, prices);
-  const nameError = !name.trim() ? 'Escreva o nome. Ex.: Netflix Padrão.' : '';
-  const valueError = cents <= 0 ? 'Diga quanto é cobrado por mês.' : '';
+  const nameError = !name.trim() ? t(bm.subNameError) : '';
+  const valueError = cents <= 0 ? t(bm.subValueError) : '';
 
   const pickService = (s: SubscriptionItem['service']) => {
     setService(s);
@@ -53,7 +57,7 @@ export function SubscriptionForm({ sub, prices, onSave, onRemove, onCancel }: Su
   return (
     <form className={styles.form} onSubmit={submit} noValidate>
       <span className={styles.fieldLabel} id="sub-service-label">
-        Qual serviço?
+        {t(bm.whichService)}
       </span>
       <div className={styles.serviceGrid} role="radiogroup" aria-labelledby="sub-service-label">
         {SERVICES.map((s) => (
@@ -75,7 +79,7 @@ export function SubscriptionForm({ sub, prices, onSave, onRemove, onCancel }: Su
 
       {plans.length > 0 && (
         <>
-          <span className={styles.fieldLabel}>Planos e preços oficiais (toque para usar)</span>
+          <span className={styles.fieldLabel}>{t(bm.officialPlans)}</span>
           <div className={styles.planChips}>
             {plans.map(([plan, price]) => (
               <button key={plan} type="button" className={txStyles.chip} onClick={() => pickPlan(plan, price)}>
@@ -87,13 +91,13 @@ export function SubscriptionForm({ sub, prices, onSave, onRemove, onCancel }: Su
       )}
 
       <label className={styles.fieldLabel} htmlFor="sub-name">
-        Nome
+        {t(bm.name)}
       </label>
       <input
         id="sub-name"
         className={`${styles.textInput} ${tried && nameError ? styles.inputError : ''}`}
         value={name}
-        placeholder="Ex.: Netflix Padrão"
+        placeholder={t(bm.subNamePlaceholder)}
         maxLength={60}
         autoComplete="off"
         onChange={(e) => setName(e.target.value)}
@@ -110,7 +114,7 @@ export function SubscriptionForm({ sub, prices, onSave, onRemove, onCancel }: Su
         <div className={styles.formCol}>
           <AmountField
             id="sub-value"
-            label="Valor por mês"
+            label={t(bm.valuePerMonth)}
             cents={cents}
             onCentsChange={setCents}
             invalid={tried && !!valueError}
@@ -122,20 +126,20 @@ export function SubscriptionForm({ sub, prices, onSave, onRemove, onCancel }: Su
             </p>
           )}
         </div>
-        <DayField id="sub-day" label="Dia da cobrança" value={dueDay} onChange={setDueDay} />
+        <DayField id="sub-day" label={t(bm.chargeDay)} value={dueDay} onChange={setDueDay} />
       </div>
 
       {confirmRemove ? (
         <div className={styles.removeBox} role="alert">
           <p>
-            Remover <b>{sub?.name}</b> da lista? Isso não cancela a assinatura no serviço, só tira do Paggo.
+            <Rich msg={bm.removeSub} vars={{ name: sub?.name ?? '' }} tags={{ b: (x) => <b>{x}</b> }} />
           </p>
           <div className={txStyles.formActions}>
             <Button variant="ghost" onClick={() => setConfirmRemove(false)}>
-              Não, manter
+              {t(tc.keep)}
             </Button>
             <Button variant="danger" onClick={onRemove}>
-              <LuTrash2 size={17} /> Sim, remover
+              <LuTrash2 size={17} /> {t(bm.yesRemove)}
             </Button>
           </div>
         </div>
@@ -143,15 +147,15 @@ export function SubscriptionForm({ sub, prices, onSave, onRemove, onCancel }: Su
         <div className={txStyles.formActions}>
           {onRemove ? (
             <Button variant="ghost" onClick={() => setConfirmRemove(true)}>
-              <LuTrash2 size={17} /> Remover
+              <LuTrash2 size={17} /> {t(tc.remove)}
             </Button>
           ) : (
             <Button variant="ghost" onClick={onCancel}>
-              Cancelar
+              {t(tc.cancel)}
             </Button>
           )}
           <Button variant="primary" type="submit">
-            <LuCheck size={18} /> {sub ? 'Salvar assinatura' : 'Adicionar assinatura'}
+            <LuCheck size={18} /> {t(sub ? bm.saveSub : bm.addSubBtn)}
           </Button>
         </div>
       )}

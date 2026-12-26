@@ -11,6 +11,8 @@ import { DatePicker } from '../../components/ui/DatePicker';
 import { AmountField } from '../../components/ui/AmountField';
 import styles from './Transactions.module.css';
 import { Button } from '../../components/ui/Button';
+import { useT } from '../../i18n';
+import { txCommonMsg as tc, txMsg as tm } from '../../i18n/messages/transactions';
 
 interface Props {
   /** Valores iniciais (edição) ou só o tipo (nova receita/despesa). */
@@ -26,6 +28,7 @@ interface Props {
 
 export function TransactionForm({ initial, variant, palette, dark, onSave, onCancel, autoFocus }: Props) {
   const uid = useId();
+  const t = useT();
   const amountRef = useRef<HTMLInputElement>(null);
   const editing = initial?.amount !== undefined;
 
@@ -82,8 +85,8 @@ export function TransactionForm({ initial, variant, palette, dark, onSave, onCan
   }, [autoFocus]);
 
   const categories = kind === 'despesa' ? EXPENSE_CATEGORIES : INCOME_CATEGORIES;
-  const amountError = tried && cents <= 0 ? 'Digite um valor maior que zero.' : '';
-  const categoryError = tried && !category ? 'Escolha uma categoria.' : '';
+  const amountError = tried && cents <= 0 ? t(tm.amountError) : '';
+  const categoryError = tried && !category ? t(tm.categoryError) : '';
   const today = toIsoDate(new Date());
 
   const switchKind = (k: TransactionKind) => {
@@ -128,7 +131,6 @@ export function TransactionForm({ initial, variant, palette, dark, onSave, onCan
   };
 
   const step = cents > 0 ? (category ? 3 : 2) : 1;
-  const kindLabel = kind === 'despesa' ? 'despesa' : 'receita';
 
   return (
     <form className={styles.form} onSubmit={submit} noValidate>
@@ -140,7 +142,7 @@ export function TransactionForm({ initial, variant, palette, dark, onSave, onCan
         </div>
       )}
 
-      <div className={styles.kindSwitch} role="radiogroup" aria-label="Tipo de transação">
+      <div className={styles.kindSwitch} role="radiogroup" aria-label={t(tm.kindLabel)}>
         <button
           type="button"
           role="radio"
@@ -148,7 +150,7 @@ export function TransactionForm({ initial, variant, palette, dark, onSave, onCan
           className={kind === 'receita' ? styles.kindIncome : ''}
           onClick={() => switchKind('receita')}
         >
-          + Receita
+          {t(tm.income)}
         </button>
         <button
           type="button"
@@ -157,14 +159,14 @@ export function TransactionForm({ initial, variant, palette, dark, onSave, onCan
           className={kind === 'despesa' ? styles.kindExpense : ''}
           onClick={() => switchKind('despesa')}
         >
-          − Despesa
+          {t(tm.expense)}
         </button>
       </div>
 
       <AmountField
         ref={amountRef}
         id={`${uid}-amount`}
-        label="1 · Quanto foi?"
+        label={t(tm.howMuch)}
         cents={cents}
         onCentsChange={setCents}
         invalid={!!amountError}
@@ -177,8 +179,8 @@ export function TransactionForm({ initial, variant, palette, dark, onSave, onCan
       )}
 
       <div className={styles.label} id={`${uid}-cat-label`}>
-        2 · Em quê?{' '}
-        {category && !catTouched && <span className={styles.labelHint}>(sugestão automática)</span>}
+        {t(tm.onWhat)}{' '}
+        {category && !catTouched && <span className={styles.labelHint}>{t(tm.autoSuggestion)}</span>}
       </div>
       <div
         id={`${uid}-cat`}
@@ -220,10 +222,10 @@ export function TransactionForm({ initial, variant, palette, dark, onSave, onCan
         <DatePicker value={date || today} max={today} onChange={setDate} />
         <label className={styles.metaField}>
           <LuPencil size={16} aria-hidden="true" />
-          <span className={styles.srOnly}>Descrição</span>
+          <span className={styles.srOnly}>{t(tm.description)}</span>
           <input
             type="text"
-            placeholder="Descrição (opcional)"
+            placeholder={t(tm.descriptionPlaceholder)}
             maxLength={60}
             value={description}
             onChange={(e) => {
@@ -242,10 +244,10 @@ export function TransactionForm({ initial, variant, palette, dark, onSave, onCan
             className={styles.merchantBtn}
             onClick={identifyMerchant}
             disabled={merchant.loading}
-            title="Descobrir o comerciante na web (Firecrawl)"
+            title={t(tm.merchantTitle)}
           >
             <LuSparkles size={13} aria-hidden="true" />
-            {merchant.loading ? 'Buscando…' : 'Identificar'}
+            {t(merchant.loading ? tm.searching : tm.identify)}
           </button>
         )}
       </div>
@@ -253,15 +255,15 @@ export function TransactionForm({ initial, variant, palette, dark, onSave, onCan
         <p className={styles.merchantFound}>
           {merchant.found.name} ·{' '}
           <a href={merchant.found.url} target="_blank" rel="noreferrer">
-            site oficial
+            {t(tm.officialSite)}
           </a>
         </p>
       )}
-      {merchant.notFound && <p className={styles.merchantFound}>Comerciante não identificado.</p>}
+      {merchant.notFound && <p className={styles.merchantFound}>{t(tm.merchantNotFound)}</p>}
 
       {variant === 'full' && (
         <SelectMenu
-          label={kind === 'receita' ? 'Como recebeu?' : 'Como pagou?'}
+          label={t(kind === 'receita' ? tm.howReceived : tm.howPaid)}
           value={method}
           options={PAYMENT_METHODS}
           onChange={setMethod}
@@ -271,7 +273,7 @@ export function TransactionForm({ initial, variant, palette, dark, onSave, onCan
       {/* Só pergunta a conta quando há mais de uma para escolher (#47) */}
       {variant === 'full' && accounts.length > 1 && (
         <SelectMenu
-          label="Em qual conta?"
+          label={t(tm.whichAccount)}
           value={accounts.some((a) => a.id === accountId) ? accountId : accounts[0].id}
           options={accounts}
           onChange={setAccountId}
@@ -280,8 +282,8 @@ export function TransactionForm({ initial, variant, palette, dark, onSave, onCan
 
       <label className={styles.impulseBox}>
         <span>
-          <b>Repetir todo mês</b>
-          <small>Conta fixa? O Paggo lança sozinho nos próximos meses</small>
+          <b>{t(tm.repeat)}</b>
+          <small>{t(tm.repeatHint)}</small>
         </span>
         <input type="checkbox" role="switch" checked={recurring} onChange={(e) => setRecurring(e.target.checked)} />
         <span className={styles.switch} aria-hidden="true" />
@@ -293,8 +295,8 @@ export function TransactionForm({ initial, variant, palette, dark, onSave, onCan
             <LuZap size={17} />
           </span>
           <span>
-            <b>Foi por impulso?</b>
-            <small>Ajuda a ver quanto sai sem planejar</small>
+            <b>{t(tm.wasImpulse)}</b>
+            <small>{t(tm.impulseHint)}</small>
           </span>
           <input type="checkbox" role="switch" checked={impulse} onChange={(e) => setImpulse(e.target.checked)} />
           <span className={styles.switch} aria-hidden="true" />
@@ -304,12 +306,22 @@ export function TransactionForm({ initial, variant, palette, dark, onSave, onCan
       <div className={styles.formActions}>
         {onCancel && (
           <Button variant="ghost" onClick={onCancel}>
-            Cancelar
+            {t(tc.cancel)}
           </Button>
         )}
         <Button variant="primary" className={styles.btnSave} type="submit">
           <LuCheck size={19} />{' '}
-          {variant === 'quick' ? `3 · Salvar ${kindLabel}` : editing ? 'Salvar alterações' : `Salvar ${kindLabel}`}
+          {t(
+            variant === 'quick'
+              ? kind === 'despesa'
+                ? tm.saveQuickExpense
+                : tm.saveQuickIncome
+              : editing
+                ? tm.saveChanges
+                : kind === 'despesa'
+                  ? tm.saveExpense
+                  : tm.saveIncome,
+          )}
         </Button>
       </div>
     </form>

@@ -4,6 +4,8 @@ import { weekdayInitials } from '../../../../utils/dates';
 import { REMIND_DAYS, currentMonthKey, daysInMonth, type BillView } from '../../../../utils/billUtils';
 import txStyles from '../../Transactions.module.css';
 import styles from '../../Bills.module.css';
+import { useT, type Msg } from '../../../../i18n';
+import { billsMsg as bm } from '../../../../i18n/messages/transactions';
 
 export interface BillsCalendarProps {
   monthKey: string;
@@ -13,10 +15,11 @@ export interface BillsCalendarProps {
 }
 
 type Mark = 'late' | 'open' | 'paid' | 'sub';
-const MARK_LABEL: Record<Mark, string> = { late: 'vencido', open: 'para pagar', paid: 'pago', sub: 'assinatura' };
+const MARK_LABEL: Record<Mark, Msg> = { late: bm.markLate, open: bm.markOpen, paid: bm.markPaid, sub: bm.markSub };
 
 /** Calendário do mês com uma bolinha em cada dia que tem boleto ou assinatura. */
 export function BillsCalendar({ monthKey, monthName, views, subscriptions }: BillsCalendarProps) {
+  const t = useT();
   const [y, m] = monthKey.split('-').map(Number);
   const total = daysInMonth(monthKey);
   const firstWeekday = new Date(y, m - 1, 1).getDay();
@@ -39,8 +42,8 @@ export function BillsCalendar({ monthKey, monthName, views, subscriptions }: Bil
   return (
     <section className={`${txStyles.card} ${styles.calendar}`} aria-labelledby="bills-cal-title">
       <header className={txStyles.cardHead}>
-        <h2 id="bills-cal-title">Calendário de {monthName}</h2>
-        {isCurrent && <span className={txStyles.badge}>Hoje é dia {today}</span>}
+        <h2 id="bills-cal-title">{t(bm.calendarOf, { month: monthName })}</h2>
+        {isCurrent && <span className={txStyles.badge}>{t(bm.todayIs, { day: today })}</span>}
       </header>
 
       {/* Leitores de tela recebem a lista de vencimentos; a grade é só visual */}
@@ -49,7 +52,7 @@ export function BillsCalendar({ monthKey, monthName, views, subscriptions }: Bil
           .sort((a, b) => a[0] - b[0])
           .map(([d, e]) => (
             <li key={d}>
-              Dia {d}: {e.names.join(', ')} ({[...e.marks].map((k) => MARK_LABEL[k]).join(', ')})
+              {t(bm.calDay, { day: d, names: e.names.join(', '), marks: [...e.marks].map((k) => t(MARK_LABEL[k])).join(', ') })}
             </li>
           ))}
       </ul>
@@ -83,18 +86,18 @@ export function BillsCalendar({ monthKey, monthName, views, subscriptions }: Bil
         })}
       </div>
 
-      <ul className={styles.calLegend} aria-label="O que cada cor quer dizer">
+      <ul className={styles.calLegend} aria-label={t(bm.legend)}>
         <li>
-          <i className={styles.dot_late} /> Vencido
+          <i className={styles.dot_late} /> {t(bm.legendLate)}
         </li>
         <li>
-          <i className={styles.dot_open} /> Para pagar
+          <i className={styles.dot_open} /> {t(bm.legendOpen)}
         </li>
         <li>
-          <i className={styles.dot_paid} /> Pago
+          <i className={styles.dot_paid} /> {t(bm.legendPaid)}
         </li>
         <li>
-          <i className={styles.dot_sub} /> Assinatura
+          <i className={styles.dot_sub} /> {t(bm.legendSub)}
         </li>
       </ul>
 
@@ -102,7 +105,7 @@ export function BillsCalendar({ monthKey, monthName, views, subscriptions }: Bil
         <span aria-hidden="true">
           <LuBell size={20} />
         </span>
-        O sino lá em cima avisa quando um boleto vence em até {REMIND_DAYS} dias ou já venceu.
+        {t(bm.bellNote, { n: REMIND_DAYS })}
       </p>
     </section>
   );

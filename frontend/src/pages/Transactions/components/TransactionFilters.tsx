@@ -4,6 +4,8 @@ import type { PaletteId } from '../../../types/prefs';
 import type { KindFilter, TransactionFiltersState } from '../hooks/useTransactionFilters';
 import { catColor } from '../transactionUtils';
 import styles from '../Transactions.module.css';
+import { useT, type Msg } from '../../../i18n';
+import { txMsg as tm } from '../../../i18n/messages/transactions';
 
 export interface TransactionFiltersProps {
   /** Estado e ações vindos de useTransactionFilters. */
@@ -12,24 +14,25 @@ export interface TransactionFiltersProps {
   dark: boolean;
 }
 
-const KIND_LABEL: Record<KindFilter, string> = { todas: 'Todas', receita: 'Receitas', despesa: 'Despesas' };
+const KIND_LABEL: Record<KindFilter, Msg> = { todas: tm.kindAll, receita: tm.kindIncome, despesa: tm.kindExpense };
 
 /** Busca + "Todas / Receitas / Despesas" + chips de categoria e "Só impulso". */
 export function TransactionFilters({ filters: f, palette, dark }: TransactionFiltersProps) {
+  const t = useT();
   return (
     <>
       <div className={styles.toolbar}>
         <label className={styles.search}>
           <LuSearch size={18} aria-hidden="true" />
-          <span className={styles.srOnly}>Buscar transação</span>
+          <span className={styles.srOnly}>{t(tm.search)}</span>
           <input
             type="search"
-            placeholder="Buscar por nome, valor ou categoria"
+            placeholder={t(tm.searchPlaceholder)}
             value={f.search}
             onChange={(e) => f.changeSearch(e.target.value)}
           />
         </label>
-        <div className={styles.seg} role="radiogroup" aria-label="Mostrar">
+        <div className={styles.seg} role="radiogroup" aria-label={t(tm.show)}>
           {(Object.keys(KIND_LABEL) as KindFilter[]).map((k) => (
             <button
               key={k}
@@ -39,20 +42,20 @@ export function TransactionFilters({ filters: f, palette, dark }: TransactionFil
               className={f.kindFilter === k ? styles.segOn : ''}
               onClick={() => f.changeKind(k)}
             >
-              {KIND_LABEL[k]}
+              {t(KIND_LABEL[k])}
             </button>
           ))}
         </div>
       </div>
 
-      <div className={styles.chips} role="group" aria-label="Filtrar por categoria">
+      <div className={styles.chips} role="group" aria-label={t(tm.filterCategory)}>
         <button
           type="button"
           className={`${styles.chip} ${!f.catFilter && !f.onlyImpulse ? styles.chipOn : ''}`}
           aria-pressed={!f.catFilter && !f.onlyImpulse}
           onClick={f.showAllCategories}
         >
-          <LuFilter size={15} /> Todas as categorias
+          <LuFilter size={15} /> {t(tm.allCategories)}
         </button>
         {EXPENSE_CATEGORIES.filter((c) => c.id !== 'outros').map((c) => {
           const Icon = c.icon;
@@ -75,7 +78,7 @@ export function TransactionFilters({ filters: f, palette, dark }: TransactionFil
           aria-pressed={f.onlyImpulse}
           onClick={f.toggleImpulse}
         >
-          <LuZap size={15} /> Só impulso
+          <LuZap size={15} /> {t(tm.onlyImpulse)}
         </button>
       </div>
     </>

@@ -9,6 +9,9 @@ import { quickValues, suggestedLimit } from '../../limitUtils';
 import txStyles from '../../Transactions.module.css';
 import styles from '../../Limits.module.css';
 import { Button } from '../../../../components/ui/Button';
+import { useT } from '../../../../i18n';
+import { Rich } from '../../../../i18n/Rich';
+import { limitsMsg as lm, txCommonMsg as tc } from '../../../../i18n/messages/transactions';
 
 export interface LimitEditorProps {
   categoryId: string;
@@ -36,6 +39,7 @@ const STEP = 50;
  * pela média dos últimos meses. Usado no cartão da direita (computador) e na janela (celular).
  */
 export function LimitEditor({ categoryId, limit, spent, average, palette, dark, onSave, onRemove, onCancel, autoFocus }: LimitEditorProps) {
+  const t = useT();
   const uid = useId();
   const cat = categoryById(categoryId);
   const Icon = cat.icon;
@@ -44,7 +48,7 @@ export function LimitEditor({ categoryId, limit, spent, average, palette, dark, 
   const [cents, setCents] = useState(() => Math.round((limit ?? suggestion) * 100));
   const [tried, setTried] = useState(false);
   const value = cents / 100;
-  const error = tried && cents <= 0 ? 'Digite um limite maior que zero.' : '';
+  const error = tried && cents <= 0 ? t(lm.limitError) : '';
 
   const step = (dir: 1 | -1) => setCents((c) => Math.max(0, (Math.round(c / 100 / STEP) + dir) * STEP * 100));
 
@@ -64,28 +68,28 @@ export function LimitEditor({ categoryId, limit, spent, average, palette, dark, 
           <b>{cat.label}</b>
           <small>
             {limit
-              ? `Usou ${brl(spent)} de ${brlInt(limit)} (${pct(spent / limit)})`
+              ? t(lm.usedOf, { spent: brl(spent), limit: brlInt(limit), pct: pct(spent / limit) })
               : spent > 0
-                ? `Já saiu ${brl(spent)} neste mês`
-                : 'Ainda sem gastos neste mês'}
+                ? t(lm.spentThisMonth, { value: brl(spent) })
+                : t(lm.noSpending)}
           </small>
         </span>
       </div>
 
       <div className={styles.stepper}>
-        <button type="button" onClick={() => step(-1)} aria-label={`Diminuir ${STEP} reais`} disabled={cents <= 0}>
+        <button type="button" onClick={() => step(-1)} aria-label={t(lm.minus, { n: STEP })} disabled={cents <= 0}>
           <LuMinus size={18} />
         </button>
         <AmountField
           id={`${uid}-limit`}
-          label="Limite por mês"
+          label={t(lm.perMonthLabel)}
           cents={cents}
           onCentsChange={setCents}
           invalid={!!error}
           describedBy={error ? `${uid}-err` : undefined}
           autoFocus={autoFocus}
         />
-        <button type="button" onClick={() => step(1)} aria-label={`Aumentar ${STEP} reais`}>
+        <button type="button" onClick={() => step(1)} aria-label={t(lm.plus, { n: STEP })}>
           <LuPlus size={18} />
         </button>
       </div>
@@ -95,8 +99,8 @@ export function LimitEditor({ categoryId, limit, spent, average, palette, dark, 
         </p>
       )}
 
-      <p className={txStyles.label}>Valores rápidos</p>
-      <div className={styles.quickValues} role="group" aria-label="Valores rápidos">
+      <p className={txStyles.label}>{t(lm.quickValues)}</p>
+      <div className={styles.quickValues} role="group" aria-label={t(lm.quickValues)}>
         {quickValues(average, limit ?? 0).map((v) => (
           <button
             key={v}
@@ -114,30 +118,31 @@ export function LimitEditor({ categoryId, limit, spent, average, palette, dark, 
         <LuSparkles size={18} aria-hidden="true" />
         {average > 0 ? (
           <span>
-            Nos últimos 3 meses você gastou em média <b>{brlInt(average)}</b> com {cat.label.toLowerCase()}.{' '}
-            <b>{brlInt(suggestion)}</b> é um limite que dá para cumprir.
+            <Rich
+              msg={lm.average}
+              vars={{ avg: brlInt(average), name: cat.label.toLowerCase(), suggestion: brlInt(suggestion) }}
+              tags={{ b: (x) => <b>{x}</b> }}
+            />
           </span>
         ) : (
-          <span>
-            Ainda não há gastos de {cat.label.toLowerCase()} nos últimos meses. Comece com um valor pequeno e ajuste depois.
-          </span>
+          <span>{t(lm.noHistory, { name: cat.label.toLowerCase() })}</span>
         )}
       </p>
 
       <div className={txStyles.formActions}>
         {onRemove ? (
           <Button variant="secondary" className={styles.btnRemove} onClick={onRemove}>
-            <LuTrash2 size={17} /> Remover
+            <LuTrash2 size={17} /> {t(tc.remove)}
           </Button>
         ) : (
           onCancel && (
             <Button variant="secondary" onClick={onCancel}>
-              Cancelar
+              {t(tc.cancel)}
             </Button>
           )
         )}
         <Button variant="primary" className={txStyles.btnSave} type="submit">
-          <LuCheck size={18} /> {limit ? 'Salvar limite' : 'Criar limite'}
+          <LuCheck size={18} /> {t(limit ? lm.saveLimit : lm.createLimit)}
         </Button>
       </div>
     </form>

@@ -10,7 +10,7 @@ import { useBillPayment } from '../../hooks/useBillPayment';
 import { useSubscriptionPrices } from '../../hooks/useSubscriptionPrices';
 import type { FixedBillItem, SubscriptionItem } from '../../types/auth';
 import type { PaletteId } from '../../types/prefs';
-import { brl, plural } from '../../utils/format';
+import { brl } from '../../utils/format';
 import { monthKeys } from '../../utils/dates';
 import { fade } from '../../components/animations/fade';
 import { SummaryCard } from '../../components/finance/SummaryCard';
@@ -28,12 +28,15 @@ import txStyles from './Transactions.module.css';
 import limitStyles from './Limits.module.css';
 import styles from './Bills.module.css';
 import { Button } from '../../components/ui/Button';
+import { tr, useT, type Msg } from '../../i18n';
+import { Rich } from '../../i18n/Rich';
+import { billsMsg as bm, txCommonMsg as tc, txMsg as tm } from '../../i18n/messages/transactions';
 
 const FADE = 0.3;
 const fadeIn = (i: number) => fade(i, FADE);
 
 type Filter = 'todos' | 'abertos' | 'pagos';
-const FILTER_LABEL: Record<Filter, string> = { todos: 'Todos', abertos: 'Para pagar', pagos: 'Pagos' };
+const FILTER_LABEL: Record<Filter, Msg> = { todos: bm.filterAll, abertos: bm.filterOpen, pagos: bm.filterPaid };
 const FILTER_TEST: Record<Filter, (v: BillView) => boolean> = {
   todos: () => true,
   abertos: (v) => isOpen(v.state),
@@ -56,7 +59,11 @@ export interface BillsPageProps {
  * "Já paguei" (paidMonth, o mesmo botão do Dashboard), calendário de vencimentos e as assinaturas
  * comparadas com o preço oficial (GET /market/subscriptions, a mesma regra da tela de Insights).
  */
+/** "1 boleto" / "3 boletos" no idioma da tela. */
+const billCount = (n: number) => (n === 1 ? tr(bm.oneBill) : tr(bm.bills, { n }));
+
 export function BillsPage({ month, palette, dark, onViewChange }: BillsPageProps) {
+  const t = useT();
   const { fixedBills, subscriptions, saveFixedBills, saveSubscriptions } = useFinance();
   const setPaid = useBillPayment();
   const prices = useSubscriptionPrices();
@@ -70,7 +77,7 @@ export function BillsPage({ month, palette, dark, onViewChange }: BillsPageProps
   const newSub = () =>
     subsFull
       ? setToast({
-          text: `No plano grátis são até ${FREE_SUBSCRIPTIONS} assinaturas. Remova uma ou conheça o Premium (${PREMIUM_PRICE}/mês).`,
+          text: t(bm.subsLimit, { n: FREE_SUBSCRIPTIONS, price: PREMIUM_PRICE }),
         })
       : setDialog({ kind: 'sub' });
 
@@ -98,16 +105,16 @@ export function BillsPage({ month, palette, dark, onViewChange }: BillsPageProps
     const bill = fixedBills.find((b) => b.id === id);
     if (!bill) return;
     setPaid(bill, monthKey, true);
-    setToast({ text: `Pagamento anotado: ${bill.title}. A despesa entrou em Lançamentos.`, undo: () => undoTo(() => setPaid(bill, monthKey, false)) });
+    setToast({ text: t(bm.paidNote, { name: bill.title }), undo: () => undoTo(() => setPaid(bill, monthKey, false)) });
   };
 
   const saveBill = (data: Pick<FixedBillItem, 'title' | 'value' | 'dueDay' | 'category'>, id?: string) => {
     if (id) {
       saveFixedBills(fixedBills.map((b) => (b.id === id ? { ...b, ...data } : b)));
-      setToast({ text: `Boleto salvo: ${data.title}.` });
+      setToast({ text: t(bm.billSaved, { name: data.title }) });
     } else {
       saveFixedBills([...fixedBills, { id: newId(), status: 'Pendente', ...data }]);
-      setToast({ text: `Boleto adicionado: ${data.title}, todo dia ${data.dueDay}.` });
+      setToast({ text: t(bm.billAdded, { name: data.title, day: data.dueDay }) });
     }
     setDialog(null);
   };
@@ -116,7 +123,7 @@ export function BillsPage({ month, palette, dark, onViewChange }: BillsPageProps
     const before = fixedBills;
     const bill = fixedBills.find((b) => b.id === id);
     saveFixedBills(fixedBills.filter((b) => b.id !== id));
-    setToast({ text: `Boleto removido: ${bill?.title ?? ''}.`, undo: () => undoTo(() => saveFixedBills(before)) });
+    setToast({ text: t(bm.billRemoved, { name: bill?.title ?? '' }), undo: () => undoTo(() => saveFixedBills(before)) });
     setDialog(null);
   };
 
@@ -124,10 +131,10 @@ export function BillsPage({ month, palette, dark, onViewChange }: BillsPageProps
   const saveSub = (data: Pick<SubscriptionItem, 'name' | 'price' | 'dueDay' | 'service' | 'color'>, id?: string) => {
     if (id) {
       saveSubscriptions(subscriptions.map((s) => (s.id === id ? { ...s, ...data } : s)));
-      setToast({ text: `Assinatura salva: ${data.name}.` });
+      setToast({ text: t(bm.subSaved, { name: data.name }) });
     } else {
       saveSubscriptions([...subscriptions, { id: newId(), ...data }]);
-      setToast({ text: `Assinatura adicionada: ${data.name}.` });
+      setToast({ text: t(bm.subAdded, { name: data.name }) });
     }
     setDialog(null);
   };
@@ -136,45 +143,37 @@ export function BillsPage({ month, palette, dark, onViewChange }: BillsPageProps
     const before = subscriptions;
     const sub = subscriptions.find((s) => s.id === id);
     saveSubscriptions(subscriptions.filter((s) => s.id !== id));
-    setToast({ text: `Assinatura removida: ${sub?.name ?? ''}.`, undo: () => undoTo(() => saveSubscriptions(before)) });
+    setToast({ text: t(bm.subRemoved, { name: sub?.name ?? '' }), undo: () => undoTo(() => saveSubscriptions(before)) });
     setDialog(null);
   };
 
   // ---------- Dica do Paggo ----------
   let tip: React.ReactNode;
   if (!fixedBills.length) {
-    tip = <>Cadastre as contas que chegam todo mês, como luz, água e aluguel. O Paggo mostra quando cada uma vence e avisa no sino.</>;
+    tip = <>{t(bm.tipEmpty)}</>;
   } else if (isPast) {
-    tip = (
-      <>
-        Você está vendo um mês que já passou. Para marcar boletos como pagos, escolha o mês de hoje no seletor lá em cima.
-      </>
-    );
+    tip = <>{t(bm.tipPast)}</>;
   } else if (!isCurrent) {
-    tip = (
-      <>
-        Em {keys.name} chegam <b>{brl(totals.total)}</b> em boletos. Separe esse valor assim que o salário cair.
-      </>
-    );
+    tip = <Rich msg={bm.tipFuture} vars={{ month: keys.name, value: brl(totals.total) }} tags={{ b: (x) => <b>{x}</b> }} />;
   } else if (totals.late.length) {
     const first = totals.late[0];
     tip = (
       <>
         <p>
           {totals.late.length === 1 ? (
-            <>
-              <b>{first.bill.title}</b> venceu há {plural(-first.daysUntil, 'dia', 'dias')}.
-            </>
+            <Rich
+              msg={bm.tipLateOne}
+              vars={{ name: first.bill.title, days: first.daysUntil === -1 ? t(bm.dayOne) : t(bm.days, { n: -first.daysUntil }) }}
+              tags={{ b: (x) => <b>{x}</b> }}
+            />
           ) : (
-            <>
-              <b>{totals.late.length} boletos</b> já venceram.
-            </>
+            <Rich msg={bm.tipLateMany} vars={{ n: totals.late.length }} tags={{ b: (x) => <b>{x}</b> }} />
           )}{' '}
-          Quanto antes pagar, menos juros vêm na próxima conta. Já pagou? Toque em <b>Já paguei</b> e ele sai da lista.
+          <Rich msg={bm.tipLateAdvice} tags={{ b: (x) => <b>{x}</b> }} />
         </p>
         {totals.soonValue > 0 && (
           <p>
-            Nos próximos dias ainda saem <b>{brl(totals.soonValue)}</b>. Deixe esse dinheiro separado para não faltar.
+            <Rich msg={bm.tipSoon} vars={{ value: brl(totals.soonValue) }} tags={{ b: (x) => <b>{x}</b> }} />
           </p>
         )}
       </>
@@ -182,12 +181,15 @@ export function BillsPage({ month, palette, dark, onViewChange }: BillsPageProps
   } else if (totals.left > 0) {
     tip = (
       <>
-        Até o fim de {keys.name} ainda saem <b>{brl(totals.left)}</b> em boletos. Deixe esse dinheiro separado para não faltar.
+        <Rich msg={bm.tipLeft} vars={{ month: keys.name, value: brl(totals.left) }} tags={{ b: (x) => <b>{x}</b> }} />
         {savings.length > 0 && (
           <>
             {' '}
-            E dá para economizar <b>{brl(savings[0].check?.kind === 'cheaper' ? savings[0].check.saves : 0)} por mês</b> trocando o
-            plano de {savings[0].sub.name}.
+            <Rich
+              msg={bm.tipSave}
+              vars={{ value: brl(savings[0].check?.kind === 'cheaper' ? savings[0].check.saves : 0), name: savings[0].sub.name }}
+              tags={{ b: (x) => <b>{x}</b> }}
+            />
           </>
         )}
       </>
@@ -195,11 +197,11 @@ export function BillsPage({ month, palette, dark, onViewChange }: BillsPageProps
   } else {
     tip = (
       <>
-        Todos os boletos de {keys.name} estão pagos. Muito bem!
+        {t(bm.tipAllPaid, { month: keys.name })}
         {subsTotal > 0 && (
           <>
             {' '}
-            Suas assinaturas somam <b>{brl(subsTotal * 12)} por ano</b>. Vale ver se usa todas.
+            <Rich msg={bm.tipSubsYear} vars={{ value: brl(subsTotal * 12) }} tags={{ b: (x) => <b>{x}</b> }} />
           </>
         )}
       </>
@@ -213,15 +215,15 @@ export function BillsPage({ month, palette, dark, onViewChange }: BillsPageProps
     <main className={txStyles.page} style={{ fontSize: `${font.fontSizePx}px` }}>
       <motion.section {...fadeIn(0)} className={txStyles.head}>
         <div>
-          <h1 className={txStyles.title}>Boletos e assinaturas</h1>
-          <p className={txStyles.subtitle}>As contas que chegam todo mês e o que é cobrado direto no cartão.</p>
+          <h1 className={txStyles.title}>{t(bm.title)}</h1>
+          <p className={txStyles.subtitle}>{t(bm.subtitle)}</p>
         </div>
         <div className={txStyles.cta}>
           <Button variant="ghost" onClick={newSub}>
-            <LuRepeat size={18} /> Nova assinatura
+            <LuRepeat size={18} /> {t(bm.newSub)}
           </Button>
           <Button variant="primary" onClick={() => setDialog({ kind: 'bill' })}>
-            <LuPlus size={18} /> Novo boleto
+            <LuPlus size={18} /> {t(bm.newBill)}
           </Button>
         </div>
       </motion.section>
@@ -229,10 +231,10 @@ export function BillsPage({ month, palette, dark, onViewChange }: BillsPageProps
       <ViewTabs view="boletos" onChange={onViewChange} />
 
       {/* ---------- Resumo ---------- */}
-      <section className={txStyles.kpis} aria-label={`Resumo dos boletos de ${keys.name}`}>
+      <section className={txStyles.kpis} aria-label={t(bm.summaryOf, { month: keys.name })}>
         {isCurrent ? (
           <SummaryCard
-            title={`Ainda falta pagar em ${keys.name}`}
+            title={t(bm.stillToPay, { month: keys.name })}
             icon={LuReceipt}
             hero
             value={brl(totals.left)}
@@ -243,45 +245,45 @@ export function BillsPage({ month, palette, dark, onViewChange }: BillsPageProps
               <span style={{ width: `${totals.total ? Math.min(100, (totals.paid / totals.total) * 100) : 0}%` }} />
             </span>
             <Pill tone="hero">
-              Já pagou {brl(totals.paid)} de {brl(totals.total)}
+              {t(bm.paidOf, { paid: brl(totals.paid), total: brl(totals.total) })}
             </Pill>
           </SummaryCard>
         ) : (
-          <SummaryCard title={`Boletos de ${keys.name}`} icon={LuReceipt} hero value={brl(totals.total)} className={txStyles.kpi} motionProps={fadeIn(1)}>
-            <Pill tone="hero">{plural(views.length, 'boleto', 'boletos')}</Pill>
+          <SummaryCard title={t(bm.billsOf, { month: keys.name })} icon={LuReceipt} hero value={brl(totals.total)} className={txStyles.kpi} motionProps={fadeIn(1)}>
+            <Pill tone="hero">{billCount(views.length)}</Pill>
           </SummaryCard>
         )}
         <SummaryCard
-          title="Venceu e não foi pago"
+          title={t(bm.late)}
           icon={LuCircleAlert}
           tone="bad"
-          value={plural(totals.late.length, 'boleto', 'boletos')}
+          value={billCount(totals.late.length)}
           className={txStyles.kpi}
           motionProps={fadeIn(2)}
         >
           {totals.late.length ? (
             <Pill tone="bad">
               {totals.late[0].bill.title} · {brl(totals.late[0].bill.value)}
-              {totals.late.length > 1 && ` e mais ${totals.late.length - 1}`}
+              {totals.late.length > 1 && ` ${t(bm.andMore, { n: totals.late.length - 1 })}`}
             </Pill>
           ) : (
-            <Pill tone="ok">Nenhum atrasado. Boa!</Pill>
+            <Pill tone="ok">{t(bm.noneLate)}</Pill>
           )}
         </SummaryCard>
         <SummaryCard
-          title="Vence nos próximos 7 dias"
+          title={t(bm.soon)}
           icon={LuClock}
           tone="warn"
-          value={plural(totals.soon.length, 'boleto', 'boletos')}
+          value={billCount(totals.soon.length)}
           className={txStyles.kpi}
           motionProps={fadeIn(3)}
         >
           <Pill tone={totals.soon.length ? 'warn' : 'ok'}>
-            {totals.soon.length ? `${brl(totals.soonValue)} no total` : 'Nada vencendo agora'}
+            {totals.soon.length ? t(bm.soonTotal, { value: brl(totals.soonValue) }) : t(bm.nothingSoon)}
           </Pill>
         </SummaryCard>
-        <SummaryCard title="Assinaturas por mês" icon={LuRepeat} tone="info" value={brl(subsTotal)} className={txStyles.kpi} motionProps={fadeIn(4)}>
-          <Pill tone="info">{brl(subsTotal * 12)} por ano</Pill>
+        <SummaryCard title={t(bm.subsPerMonth)} icon={LuRepeat} tone="info" value={brl(subsTotal)} className={txStyles.kpi} motionProps={fadeIn(4)}>
+          <Pill tone="info">{t(tc.perYear, { value: brl(subsTotal * 12) })}</Pill>
         </SummaryCard>
       </section>
 
@@ -289,9 +291,9 @@ export function BillsPage({ month, palette, dark, onViewChange }: BillsPageProps
         {/* ---------- Lista de boletos ---------- */}
         <motion.section {...fadeIn(5)} className={`${txStyles.card} ${styles.bills}`} aria-labelledby="bills-title">
           <header className={styles.billsHead}>
-            <h2 id="bills-title">Seus boletos de {keys.name}</h2>
+            <h2 id="bills-title">{t(bm.yourBills, { month: keys.name })}</h2>
             {isCurrent && views.length > 0 && (
-              <div className={txStyles.seg} role="radiogroup" aria-label="Mostrar">
+              <div className={txStyles.seg} role="radiogroup" aria-label={t(tm.show)}>
                 {(Object.keys(FILTER_LABEL) as Filter[]).map((f) => (
                   <button
                     key={f}
@@ -301,7 +303,7 @@ export function BillsPage({ month, palette, dark, onViewChange }: BillsPageProps
                     className={filter === f ? txStyles.segOn : ''}
                     onClick={() => setFilter(f)}
                   >
-                    {FILTER_LABEL[f]} <em className={styles.count}>{views.filter(FILTER_TEST[f]).length}</em>
+                    {t(FILTER_LABEL[f])} <em className={styles.count}>{views.filter(FILTER_TEST[f]).length}</em>
                   </button>
                 ))}
               </div>
@@ -313,7 +315,7 @@ export function BillsPage({ month, palette, dark, onViewChange }: BillsPageProps
             if (!items.length) return null;
             return (
               <div key={g.id}>
-                <h3 className={styles.group}>{g.title}</h3>
+                <h3 className={styles.group}>{t(g.title)}</h3>
                 <ul className={styles.rows}>
                   {items.map((v) => (
                     <BillRow
@@ -333,7 +335,7 @@ export function BillsPage({ month, palette, dark, onViewChange }: BillsPageProps
 
           {views.length > 0 && !visible.length && (
             <p className={`${txStyles.muted} ${styles.empty}`}>
-              {filter === 'pagos' ? 'Nenhum boleto pago ainda neste mês.' : 'Nada para pagar. Todos os boletos do mês estão pagos!'}
+              {t(filter === 'pagos' ? bm.nonePaid : bm.allPaid)}
             </p>
           )}
 
@@ -342,8 +344,8 @@ export function BillsPage({ month, palette, dark, onViewChange }: BillsPageProps
               <LuPlus size={19} />
             </span>
             <span>
-              {views.length ? 'Adicionar outro boleto' : 'Adicionar o primeiro boleto'}
-              <small>Escreva o nome, o valor e o dia em que vence. O Paggo lembra você todo mês.</small>
+              {t(views.length ? bm.addAnother : bm.addFirst)}
+              <small>{t(bm.addHint)}</small>
             </span>
           </button>
         </motion.section>
@@ -355,7 +357,7 @@ export function BillsPage({ month, palette, dark, onViewChange }: BillsPageProps
           </motion.div>
           <motion.section {...fadeIn(7)} className={`${limitStyles.tip} ${styles.tip}`} aria-labelledby="bills-tip-title">
             <h2 id="bills-tip-title">
-              <LuLightbulb size={19} aria-hidden="true" /> Dica do Paggo
+              <LuLightbulb size={19} aria-hidden="true" /> {t(tc.paggoTip)}
             </h2>
             <div className={styles.tipBody}>{tip}</div>
           </motion.section>
@@ -366,19 +368,17 @@ export function BillsPage({ month, palette, dark, onViewChange }: BillsPageProps
       <motion.section {...fadeIn(8)} className={`${txStyles.card} ${styles.subs}`} aria-labelledby="subs-title">
         <header className={styles.subsHead}>
           <div>
-            <h2 id="subs-title">Suas assinaturas</h2>
+            <h2 id="subs-title">{t(bm.yourSubs)}</h2>
             <p className={txStyles.muted}>
               {subscriptions.length ? (
-                <>
-                  Cobradas todo mês no cartão. Juntas dão <b>{brl(subsTotal)} por mês</b>, ou <b>{brl(subsTotal * 12)} por ano</b>.
-                </>
+                <Rich msg={bm.subsTotal} vars={{ month: brl(subsTotal), year: brl(subsTotal * 12) }} tags={{ b: (x) => <b>{x}</b> }} />
               ) : (
-                'Streaming, música, academia… tudo que cobra todo mês no cartão.'
+                t(bm.subsEmpty)
               )}
             </p>
           </div>
           <Button variant="ghost" onClick={newSub}>
-            <LuPlus size={18} /> Nova assinatura
+            <LuPlus size={18} /> {t(bm.newSub)}
           </Button>
         </header>
         <ul className={styles.subGrid}>
@@ -390,34 +390,34 @@ export function BillsPage({ month, palette, dark, onViewChange }: BillsPageProps
               <span aria-hidden="true">
                 <LuPlus size={24} />
               </span>
-              <b>{subsFull ? 'Mais assinaturas no Premium' : 'Adicionar assinatura'}</b>
+              <b>{t(subsFull ? bm.moreSubsPremium : bm.addSub)}</b>
               <small>
                 {subsFull
-                  ? `No plano grátis são até ${FREE_SUBSCRIPTIONS}. No Premium (${PREMIUM_PRICE}/mês), quantas quiser.`
-                  : 'Streaming, academia, nuvem, jornal… tudo que cobra todo mês.'}
+                  ? t(bm.subsFreeLimit, { n: FREE_SUBSCRIPTIONS, price: PREMIUM_PRICE })
+                  : t(bm.subsAddHint)}
               </small>
             </button>
           </li>
         </ul>
       </motion.section>
 
-      <div className={txStyles.a11y} role="group" aria-label="Tamanho da letra">
-        Tamanho da letra:
-        <button type="button" onClick={() => font.changeFont(-1)} disabled={!font.canDecrease} aria-label="Diminuir letra">
+      <div className={txStyles.a11y} role="group" aria-label={t(tc.fontSize)}>
+        {t(tc.fontSizeColon)}
+        <button type="button" onClick={() => font.changeFont(-1)} disabled={!font.canDecrease} aria-label={t(tc.fontDown)}>
           A−
         </button>
-        <button type="button" onClick={() => font.changeFont(1)} disabled={!font.canIncrease} aria-label="Aumentar letra">
+        <button type="button" onClick={() => font.changeFont(1)} disabled={!font.canIncrease} aria-label={t(tc.fontUp)}>
           A+
         </button>
       </div>
 
       {/* Celular e tablet: novo boleto pelo botão "+" */}
-      <button type="button" className={txStyles.fab} onClick={() => setDialog({ kind: 'bill' })} aria-label="Novo boleto">
+      <button type="button" className={txStyles.fab} onClick={() => setDialog({ kind: 'bill' })} aria-label={t(bm.newBill)}>
         <LuPlus size={28} />
       </button>
 
       {dialog?.kind === 'bill' && (
-        <Modal title={editingBill ? 'Editar boleto' : 'Novo boleto'} onClose={() => setDialog(null)}>
+        <Modal title={t(editingBill ? bm.editBill : bm.newBill)} onClose={() => setDialog(null)}>
           <BillForm
             bill={editingBill}
             onSave={(data) => saveBill(data, editingBill?.id)}
@@ -428,7 +428,7 @@ export function BillsPage({ month, palette, dark, onViewChange }: BillsPageProps
       )}
 
       {dialog?.kind === 'sub' && (
-        <Modal title={editingSub ? 'Editar assinatura' : 'Nova assinatura'} onClose={() => setDialog(null)}>
+        <Modal title={t(editingSub ? bm.editSub : bm.newSub)} onClose={() => setDialog(null)}>
           <SubscriptionForm
             sub={editingSub}
             prices={prices}

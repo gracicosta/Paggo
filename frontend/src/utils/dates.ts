@@ -74,6 +74,10 @@ export const monthYear = (m: number, y: number) => (en() ? `${MONTHS_EN[m]} ${y}
 /** (22, 11) → "22 de dezembro" / "December 22" (mês começando em 0). */
 export const dayMonth = (d: number, m: number) => (en() ? `${MONTHS_EN[m]} ${d}` : `${d} de ${monthsLower()[m]}`);
 
+/** (22, 11) → "22/12" / "Dec 22" (dia e mês curtos; em inglês sem "12/22", que confunde). */
+export const shortDayMonth = (d: number, m: number) =>
+  en() ? `${MONTHS_EN[m].slice(0, 3)} ${d}` : `${String(d).padStart(2, '0')}/${String(m + 1).padStart(2, '0')}`;
+
 /** Date → "segunda-feira, 22 de dezembro de 2026" / "Monday, December 22, 2026". */
 export const fullDate = (date: Date) =>
   en()

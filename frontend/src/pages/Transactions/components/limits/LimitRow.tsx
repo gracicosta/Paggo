@@ -6,6 +6,9 @@ import { Pill } from '../../../../components/finance/Pill';
 import { catColor } from '../../transactionUtils';
 import { STATUS_LABEL, STATUS_SYMBOL, type LimitRowData } from '../../limitUtils';
 import styles from '../../Limits.module.css';
+import { useT } from '../../../../i18n';
+import { Rich } from '../../../../i18n/Rich';
+import { limitsMsg as lm } from '../../../../i18n/messages/transactions';
 
 export interface LimitRowProps {
   row: LimitRowData;
@@ -23,6 +26,7 @@ const FILL = { ok: styles.fillOk, warn: styles.fillWarn, bad: styles.fillBad };
 
 /** Uma categoria: gasto de limite, selo da faixa, barra com a marca dos 80% e uma frase simples. */
 export function LimitRow({ row, days, selected, palette, dark, onEdit }: LimitRowProps) {
+  const t = useT();
   const cat = categoryById(row.id);
   const Icon = cat.icon;
   const color = catColor(row.id, palette, dark);
@@ -32,22 +36,27 @@ export function LimitRow({ row, days, selected, palette, dark, onEdit }: LimitRo
   if (row.left < -0.5) {
     note = (
       <>
-        <LuZap size={14} aria-hidden="true" /> Passou <b className={styles.overText}>{brl(-row.left)}</b> do limite. Segure os
-        gastos de {row.label.toLowerCase()} até o mês virar.
+        <LuZap size={14} aria-hidden="true" />{' '}
+        <Rich
+          msg={lm.noteOver}
+          vars={{ value: brl(-row.left), name: row.label.toLowerCase() }}
+          tags={{ b: (x) => <b className={styles.overText}>{x}</b> }}
+        />
       </>
     );
   } else if (row.left <= 0.5) {
-    note = <>O limite deste mês acabou.</>;
+    note = <>{t(lm.noteGone)}</>;
   } else if (row.status === 'warn' && days > 0) {
     note = (
       <>
-        Faltam <b>{brl(row.left)}</b>, dá uns <b>{brlInt(row.left / days)} por dia</b> até o fim do mês.
+        <Rich msg={lm.notePerDay} vars={{ value: brl(row.left), perDay: brlInt(row.left / days) }} tags={{ b: (x) => <b>{x}</b> }} />
       </>
     );
   } else {
     note = (
       <>
-        Faltam <b>{brl(row.left)}</b>.{row.status === 'ok' ? ' Tudo certo por aqui.' : ''}
+        <Rich msg={lm.noteLeft} vars={{ value: brl(row.left) }} tags={{ b: (x) => <b>{x}</b> }} />
+        {row.status === 'ok' ? t(lm.noteOk) : ''}
       </>
     );
   }
@@ -58,7 +67,7 @@ export function LimitRow({ row, days, selected, palette, dark, onEdit }: LimitRo
         type="button"
         className={styles.limitOpen}
         onClick={() => onEdit(row.id)}
-        aria-label={`${row.label}: ${brl(row.spent)} de ${brl(row.limit)}, ${percent}%, ${STATUS_LABEL[row.status]}. Editar limite`}
+        aria-label={t(lm.rowLabel, { name: row.label, spent: brl(row.spent), limit: brl(row.limit), pct: percent, status: t(STATUS_LABEL[row.status]) })}
       >
         <span className={styles.limitIcon} style={{ background: `${color}22`, color }} aria-hidden="true">
           <Icon size={19} />
@@ -68,12 +77,16 @@ export function LimitRow({ row, days, selected, palette, dark, onEdit }: LimitRo
           <span className={styles.limitName}>
             <b>{row.label}</b>
             <span>
-              <strong>{brl(row.spent)}</strong> de <span className={styles.amount}>{brlInt(row.limit)}</span>
+              <Rich
+                msg={lm.spentOf}
+                vars={{ spent: brl(row.spent), limit: brlInt(row.limit) }}
+                tags={{ b: (x) => <strong>{x}</strong>, a: (x) => <span className={styles.amount}>{x}</span> }}
+              />
             </span>
           </span>
           <span className={styles.limitPct}>
             <Pill tone={PILL_TONE[row.status]}>
-              <span aria-hidden="true">{STATUS_SYMBOL[row.status]}</span> {STATUS_LABEL[row.status]}
+              <span aria-hidden="true">{STATUS_SYMBOL[row.status]}</span> {t(STATUS_LABEL[row.status])}
             </Pill>
             {percent}%
           </span>
