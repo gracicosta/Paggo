@@ -25,7 +25,7 @@ import { UndoToast } from './components/UndoToast';
 import { LimitAlertNote } from './components/LimitAlertNote';
 import { ViewTabs, type TransactionsView } from './components/ViewTabs';
 import { useTransactionFilters } from './hooks/useTransactionFilters';
-import { closestLimit, dayLabel, impulseComparison, topCategories } from './transactionUtils';
+import { closestLimit, dayLabel, impulseComparison, topCategories, txDescription } from './transactionUtils';
 import styles from './Transactions.module.css';
 import { Button } from '../../components/ui/Button';
 import { useT } from '../../i18n';
@@ -167,7 +167,7 @@ export function TransactionsPage({ month, palette, dark, onViewChange }: Transac
   const confirmDelete = () => {
     if (!toDelete) return;
     removeTransaction(toDelete.id);
-    setToast({ text: t(tm.deleted, { name: toDelete.description }), undo: toDelete });
+    setToast({ text: t(tm.deleted, { name: txDescription(toDelete.description) }), undo: toDelete });
     setToDelete(null);
   };
 

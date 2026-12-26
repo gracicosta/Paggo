@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { categoryById, methodLabel } from '../../../data/transactionCategories';
 import type { Transaction, TransactionKind } from '../../../types/transactions';
 import { brl, normalize } from '../../../utils/format';
-import { groupByDay } from '../transactionUtils';
+import { groupByDay, txDescription } from '../transactionUtils';
 
 export type KindFilter = 'todas' | TransactionKind;
 
@@ -27,7 +27,7 @@ export function useTransactionFilters(monthTx: Transaction[]) {
     if (catFilter && t.category !== catFilter) return false;
     if (onlyImpulse && !t.impulse) return false;
     if (!q) return true;
-    const text = normalize(`${t.description} ${categoryById(t.category).label} ${methodLabel(t.method)} ${brl(t.amount)}`);
+    const text = normalize(`${txDescription(t.description)} ${categoryById(t.category).label} ${methodLabel(t.method)} ${brl(t.amount)}`);
     return text.includes(q) || text.replace(/\./g, '').includes(q);
   });
 

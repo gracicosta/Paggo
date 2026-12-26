@@ -1,5 +1,7 @@
 import { brl } from '../../../utils/format';
 import styles from '../Insights.module.css';
+import { useT } from '../../../i18n';
+import { insightsMsg as im } from '../../../i18n/messages/goals';
 
 interface Props {
   prevName: string;
@@ -16,23 +18,24 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** Tabela "Comparado com outubro": entrou, saiu e sobrou lado a lado, com uma frase no fim. */
 export function MonthCompare({ prevName, monthName, prevIn, prevOut, totalIn, totalOut, hint }: Props) {
+  const t = useT();
   const rows = [
-    { label: 'Entrou', prev: prevIn, now: totalIn, goodWhenUp: true },
-    { label: 'Saiu', prev: prevOut, now: totalOut, goodWhenUp: false },
-    { label: 'Sobrou', prev: prevIn - prevOut, now: totalIn - totalOut, goodWhenUp: true },
+    { id: 'in', label: t(im.income), prev: prevIn, now: totalIn, goodWhenUp: true },
+    { id: 'out', label: t(im.expense), prev: prevOut, now: totalOut, goodWhenUp: false },
+    { id: 'left', label: t(im.left), prev: prevIn - prevOut, now: totalIn - totalOut, goodWhenUp: true },
   ];
   const outDiff = totalOut - prevOut;
 
   return (
     <section className={`${styles.card} ${styles.panel}`} aria-labelledby="ins-compare">
       <h2 id="ins-compare" className={styles.panelTitle} title={hint}>
-        Comparado com {prevName}
+        {t(im.comparedWith, { month: prevName })}
       </h2>
       <div className={styles.tableScroll}>
         <table className={styles.compare}>
         <thead>
           <tr>
-            <th aria-label="O quê" />
+            <th aria-label={t(im.what)} />
             <th>{cap(prevName)}</th>
             <th>{cap(monthName)}</th>
           </tr>
@@ -43,12 +46,12 @@ export function MonthCompare({ prevName, monthName, prevIn, prevOut, totalIn, to
             const same = Math.abs(r.now - r.prev) < 0.005;
             const good = up === r.goodWhenUp;
             return (
-              <tr key={r.label}>
+              <tr key={r.id}>
                 <td>{r.label}</td>
                 <td>{brl(r.prev)}</td>
                 <td className={same ? '' : good ? styles.okText : styles.warnText}>
                   {brl(r.now)}
-                  {!same && <span aria-label={up ? 'subiu' : 'caiu'}> {up ? '↑' : '↓'}</span>}
+                  {!same && <span aria-label={t(up ? im.wentUp : im.wentDown)}> {up ? '↑' : '↓'}</span>}
                 </td>
               </tr>
             );
@@ -58,10 +61,10 @@ export function MonthCompare({ prevName, monthName, prevIn, prevOut, totalIn, to
       </div>
       <p className={`${styles.compareNote} ${outDiff <= 0 ? styles.okText : styles.warnText}`}>
         {Math.abs(outDiff) < 0.005
-          ? `Você gastou o mesmo que em ${prevName}.`
+          ? t(im.sameSpent, { month: prevName })
           : outDiff < 0
-            ? `Você gastou ${brl(-outDiff)} a menos que em ${prevName}.`
-            : `Você gastou ${brl(outDiff)} a mais que em ${prevName}.`}
+            ? t(im.lessSpent, { value: brl(-outDiff), month: prevName })
+            : t(im.moreSpent, { value: brl(outDiff), month: prevName })}
       </p>
     </section>
   );

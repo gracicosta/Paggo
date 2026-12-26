@@ -1,14 +1,17 @@
 import type { MonthPoint } from '../../../data/financeSummary';
 import { brlInt } from '../../../utils/format';
 import styles from '../Insights.module.css';
+import { useT } from '../../../i18n';
+import { insightsMsg as im } from '../../../i18n/messages/goals';
 
 /** Barras simples de "quanto sobrou" em cada mês, dentro do cartão roxo do resumo. */
 export function LeftoverChart({ series }: { series: MonthPoint[] }) {
+  const t = useT();
   const max = Math.max(1, ...series.map((m) => Math.max(0, m.saldo)));
   const last = series.length - 1;
   return (
-    <figure className={styles.chartBox} aria-label="Quanto sobrou em cada mês">
-      <figcaption className={styles.chartTitle}>Quanto sobrou em cada mês</figcaption>
+    <figure className={styles.chartBox} aria-label={t(im.chart)}>
+      <figcaption className={styles.chartTitle}>{t(im.chart)}</figcaption>
       <div className={styles.chart}>
         {series.map((m, i) => {
           const negative = m.saldo < 0;

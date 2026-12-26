@@ -3,7 +3,7 @@ import { categoryById, methodLabel } from '../../../data/transactionCategories';
 import type { PaletteId } from '../../../types/prefs';
 import type { Transaction } from '../../../types/transactions';
 import { brl } from '../../../utils/format';
-import { catColor, signed } from '../transactionUtils';
+import { catColor, signed, txDescription } from '../transactionUtils';
 import styles from '../Transactions.module.css';
 import { useT } from '../../../i18n';
 import { txCommonMsg as tc, txMsg as tm } from '../../../i18n/messages/transactions';
@@ -31,13 +31,13 @@ export function TransactionRow({ transaction: tx, palette, dark, onEdit, onDelet
         type="button"
         className={styles.rowOpen}
         onClick={() => onEdit(tx)}
-        aria-label={t(tx.kind === 'receita' ? tm.rowIn : tm.rowOut, { name: tx.description, value: brl(tx.amount) })}
+        aria-label={t(tx.kind === 'receita' ? tm.rowIn : tm.rowOut, { name: txDescription(tx.description), value: brl(tx.amount) })}
       >
         <span className={styles.rowIcon} style={{ background: `${color}22`, color }} aria-hidden="true">
           <Icon size={18} />
         </span>
         <div className={styles.rowText}>
-          <b>{tx.description}</b>
+          <b>{txDescription(tx.description)}</b>
           <span>
             {cat.label}
             <span className={styles.method}>· {methodLabel(tx.method)}</span>
@@ -49,14 +49,14 @@ export function TransactionRow({ transaction: tx, palette, dark, onEdit, onDelet
         </span>
       </button>
       <span className={styles.rowActions}>
-        <button type="button" onClick={() => onEdit(tx)} aria-label={t(tc.editItem, { name: tx.description })} title={t(tc.edit)}>
+        <button type="button" onClick={() => onEdit(tx)} aria-label={t(tc.editItem, { name: txDescription(tx.description) })} title={t(tc.edit)}>
           <LuPencil size={16} />
         </button>
         <button
           type="button"
           className={styles.del}
           onClick={() => onDelete(tx)}
-          aria-label={t(tc.deleteItem, { name: tx.description })}
+          aria-label={t(tc.deleteItem, { name: txDescription(tx.description) })}
           title={t(tc.delete)}
         >
           <LuTrash2 size={16} />

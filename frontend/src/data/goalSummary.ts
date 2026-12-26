@@ -1,6 +1,7 @@
 import type { GoalMove, PiggyBankItemModel } from '../types/auth';
 import { goalTypeById, goalTypeOf, type GoalTypeInfo } from './goalTypes';
-import { monthsLower, monthsShortLower, parseIsoMonth, toIsoDate, toIsoMonth } from '../utils/dates';
+import { MONTH_NAMES, monthsLower, monthsShort, monthsShortLower, parseIsoMonth, toIsoDate, toIsoMonth } from '../utils/dates';
+import { getLang } from '../i18n';
 
 /**
  * Contas das metas (cofrinhos): quanto falta, quanto guardar por mês, se está no ritmo e o histórico.
@@ -73,10 +74,10 @@ export function deadlineIn(months: number, today = new Date()) {
   return shiftMonth(toIsoMonth(today.getFullYear(), today.getMonth()), months);
 }
 
-/** "dez/2027" */
+/** "dez/2027" (em inglês "Dec 2027") */
 export function shortMonth(key: string) {
   const { y, m } = parseIsoMonth(key);
-  return `${monthsShortLower()[m]}/${y}`;
+  return getLang() === 'en' ? `${monthsShort()[m]} ${y}` : `${monthsShortLower()[m]}/${y}`;
 }
 
 /** "outubro" */
@@ -204,7 +205,8 @@ export function createGoal(goals: PiggyBankItemModel[], input: NewGoalInput, tod
   return {
     id: goals.reduce((max, g) => Math.max(max, g.id), 0) + 1,
     title: input.title.trim() || type.label,
-    description: `Até ${shortMonth(deadline)}`,
+    // Texto salvo junto com a meta: fica sempre em português, como antes ("Até out/2027")
+    description: `Até ${MONTH_NAMES[parseIsoMonth(deadline).m].slice(0, 3).toLowerCase()}/${parseIsoMonth(deadline).y}`,
     savedAmount: 0,
     goalAmount: input.amount,
     progress: 0,
