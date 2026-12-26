@@ -3,6 +3,8 @@ import { LuBot, LuPlus, LuSend, LuSparkles, LuTarget, LuX } from 'react-icons/lu
 import { sendChat, type AiUiContext, type ChatAction, type ChatMsg } from '../../services/aiService';
 import { brl } from '../../utils/format';
 import styles from './Ai.module.css';
+import { tr, useT } from '../../i18n';
+import { aiLocalMsg, chatMsg as cm } from '../../i18n/messages/assistant';
 
 interface Msg extends ChatMsg {
   actions?: ChatAction[];
@@ -20,24 +22,25 @@ interface Props {
 /** Saudação proativa: o assistente abre já resumindo o mês com os números da tela. */
 function greeting(ui: AiUiContext): string {
   const balance = (ui.monthIncome ?? 0) - (ui.monthExpense ?? 0);
-  if (!ui.monthIncome && !ui.monthExpense) {
-    return 'Oi! Sou o assistente do Paggo. Pode perguntar do seu jeito, sem medo de palavra difícil.';
-  }
-  const mood = balance >= 0 ? `sobraram ${brl(balance)}` : `está faltando ${brl(-balance)}`;
+  if (!ui.monthIncome && !ui.monthExpense) return tr(cm.hello);
+  const mood = balance >= 0 ? tr(cm.helloLeft, { value: brl(balance) }) : tr(cm.helloShort, { value: brl(-balance) });
+  const name = ui.foodLabel ?? tr(aiLocalMsg.foodShort);
   const watch =
     ui.foodLeft != null && ui.foodLeft <= 100
-      ? ` Olho no teto de ${ui.foodLabel ?? 'comida'}: ${ui.foodLeft > 0 ? `só restam ${brl(ui.foodLeft)}` : 'já estourou'}.`
+      ? ui.foodLeft > 0
+        ? tr(cm.watchLeft, { name, value: brl(ui.foodLeft) })
+        : tr(cm.watchOver, { name })
       : '';
-  return `Oi! Este mês ${mood} até agora.${watch} Em que posso ajudar?`;
+  return `${mood}${watch}${tr(cm.howHelp)}`;
 }
 
 /** Sugestões de pergunta que fazem sentido com os dados atuais. */
 function quickQuestions(ui: AiUiContext): string[] {
   const list: string[] = [];
-  if (ui.foodLeft != null) list.push('Posso pedir pizza hoje?');
-  if ((ui.goalLeft ?? 0) > 0) list.push(`Quanto falta para ${ui.goalTitle ? `"${ui.goalTitle}"` : 'a meta'}?`);
-  if (ui.subsTotal) list.push('Alguma assinatura minha subiu de preço?');
-  list.push('Como está o dólar hoje?');
+  if (ui.foodLeft != null) list.push(tr(cm.qPizza));
+  if ((ui.goalLeft ?? 0) > 0) list.push(ui.goalTitle ? tr(cm.qGoal, { name: ui.goalTitle }) : tr(cm.qGoalNoName));
+  if (ui.subsTotal) list.push(tr(cm.qSubs));
+  list.push(tr(cm.qDollar));
   return list.slice(0, 4);
 }
 
@@ -46,6 +49,7 @@ function quickQuestions(ui: AiUiContext): string[] {
  * Responde curto, em linguagem simples — sem "CDI", "amortização" ou "fluxo de caixa".
  */
 export function AssistantChat({ ui, onDepositGoal, onOpenTransactions }: Props) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [input, setInput] = useState('');
@@ -75,7 +79,7 @@ export function AssistantChat({ ui, onDepositGoal, onOpenTransactions }: Props) 
   const runAction = (action: ChatAction) => {
     if (action.type === 'deposit-goal' && onDepositGoal) {
       onDepositGoal(Number(action.target));
-      setMsgs((prev) => [...prev, { role: 'assistant', text: 'Pronto! Guardei R$ 50 no cofrinho — ele encheu um pouquinho mais.' }]);
+      setMsgs((prev) => [...prev, { role: 'assistant', text: t(cm.deposited) }]);
     } else if (action.type === 'log-expense' && onOpenTransactions) {
       onOpenTransactions();
       setOpen(false);
@@ -88,19 +92,19 @@ export function AssistantChat({ ui, onDepositGoal, onOpenTransactions }: Props) 
         type="button"
         className={styles.chatFab}
         onClick={() => setOpen((v) => !v)}
-        aria-label={open ? 'Fechar assistente' : 'Abrir assistente do Paggo'}
+        aria-label={t(open ? cm.close : cm.open)}
         aria-expanded={open}
       >
         {open ? <LuX size={22} /> : <LuBot size={24} />}
       </button>
 
       {open && (
-        <section className={styles.chatPanel} role="dialog" aria-label="Assistente do Paggo">
+        <section className={styles.chatPanel} role="dialog" aria-label={t(cm.title)}>
           <header className={styles.chatHead}>
             <span className={styles.chatAvatar} aria-hidden="true"><LuBot size={18} /></span>
             <div>
-              <h2>Assistente do Paggo</h2>
-              <small>Respostas curtas, sem termos difíceis</small>
+              <h2>{t(cm.title)}</h2>
+              <small>{t(cm.subtitle)}</small>
             </div>
           </header>
 
@@ -125,13 +129,14 @@ export function AssistantChat({ ui, onDepositGoal, onOpenTransactions }: Props) 
                 {m.actions?.map((a, j) => (
                   <button key={j} type="button" className={styles.actionBtn} onClick={() => runAction(a)}>
                     {a.type === 'deposit-goal' ? <LuTarget size={13} aria-hidden="true" /> : <LuPlus size={13} aria-hidden="true" />}
-                    {a.label}
+                    {/* O servidor manda o texto em português; a tela usa o do idioma pelo tipo da ação */}
+                    {t(a.type === 'deposit-goal' ? cm.actionDeposit : cm.actionLog)}
                   </button>
                 ))}
               </div>
             ))}
             {thinking && (
-              <p className={styles.bubbleTyping} aria-label="O assistente está escrevendo">
+              <p className={styles.bubbleTyping} aria-label={t(cm.typing)}>
                 <span className={styles.dot} />
                 <span className={styles.dot} />
                 <span className={styles.dot} />
@@ -150,11 +155,11 @@ export function AssistantChat({ ui, onDepositGoal, onOpenTransactions }: Props) 
               type="text"
               value={input}
               maxLength={300}
-              placeholder="Pergunte do seu jeito…"
+              placeholder={t(cm.placeholder)}
               onChange={(e) => setInput(e.target.value)}
-              aria-label="Sua pergunta"
+              aria-label={t(cm.question)}
             />
-            <button type="submit" className={styles.chatSend} disabled={!input.trim() || thinking} aria-label="Enviar">
+            <button type="submit" className={styles.chatSend} disabled={!input.trim() || thinking} aria-label={t(cm.send)}>
               <LuSend size={17} />
             </button>
           </form>

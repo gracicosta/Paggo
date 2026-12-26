@@ -14,7 +14,6 @@ import {
   goalStepMsg,
   houseBillMsg,
   incomeSourceMsg,
-  limitCategoryMsg,
   stepNameMsg,
   subscriptionMsg,
 } from '../../i18n/messages/onboarding';
@@ -31,6 +30,7 @@ export { brlInt, monthName };
    ========================================================= */
 
 import { FREE_CATEGORY_LIMITS, FREE_SUBSCRIPTIONS, PREMIUM_PRICE } from '../../data/plans';
+import { categoryMsg } from '../../i18n/messages/categories';
 
 export { FREE_CATEGORY_LIMITS, FREE_SUBSCRIPTIONS, PREMIUM_PRICE };
 
@@ -166,7 +166,8 @@ export const LIMIT_CATEGORIES: LimitCategory[] = (
     { id: 'lazer', emoji: '🍔', tone: 'o', share: 0.09, dashboardId: 'lazer', color: '#a855f7', background: '#F3E8FF' },
     { id: 'saude', emoji: '💊', tone: 'r', share: 0.06, dashboardId: 'saude', color: '#ef4444', background: '#FEE2E2' },
   ] satisfies Omit<LimitCategory, 'label'>[]
-).map((c) => named(c, limitCategoryMsg));
+  // Mesmos nomes dos limites do painel: o nome salvo é reconhecido depois (budgetName)
+).map((c) => named(c, { mercado: categoryMsg.alimentacao, transporte: categoryMsg.transporte, lazer: categoryMsg.lazer, saude: categoryMsg.saude }));
 
 /** Tipo de meta do passo 6: o de data/goalTypes.ts com a cor do emoji usada no onboarding. */
 export interface GoalType extends GoalTypeInfo {

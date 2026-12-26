@@ -6,10 +6,13 @@ import { apiRequest, readAuthToken } from '../../../services/apiClient';
 import { brl } from '../../../utils/format';
 import { fade } from '../../../components/animations/fade';
 import styles from '../Dashboard.module.css';
-import { useT } from '../../../i18n';
+import { useLang, useT } from '../../../i18n';
 import { dashMsg as dm } from '../../../i18n/messages/dashboard';
 
 type Quote = { code: string; label: string; price: number; changePct: number };
+
+/** Nome das moedas em inglês (o servidor manda "Dólar", "Euro", "Libra"). */
+const QUOTE_EN: Record<string, string> = { USD: 'Dollar', EUR: 'Euro', GBP: 'Pound' };
 type NewsItem = { kind: 'noticia' | 'dica'; title: string; url?: string };
 
 /**
@@ -18,6 +21,7 @@ type NewsItem = { kind: 'noticia' | 'dica'; title: string; url?: string };
  */
 export function MarketCard() {
   const t = useT();
+  const lang = useLang();
   const [quotes, setQuotes] = useState<Quote[]>([]);
   // Manchetes de economia (Firecrawl) ou dicas locais quando o scraping falha
   const [news, setNews] = useState<{ items: NewsItem[]; source: string }>({ items: [], source: 'local' });
@@ -38,8 +42,9 @@ export function MarketCard() {
       active = false;
     };
   }, []);
-  // A 1ª notícia/dica do servidor ou uma dica fixa (sem internet o cartão não fica vazio)
-  const tip: NewsItem = news.items[0] ?? {
+  // A 1ª notícia/dica do servidor ou uma dica fixa (sem internet o cartão não fica vazio).
+  // O servidor manda em português: em inglês fica a dica fixa do app.
+  const tip: NewsItem = (lang === 'pt' ? news.items[0] : undefined) ?? {
     kind: 'dica',
     title: t(dm.defaultTip),
   };
@@ -54,7 +59,7 @@ export function MarketCard() {
         <ul className={styles.quoteList}>
           {quotes.slice(0, 3).map((q) => (
             <li key={q.code}>
-              <span>{q.label}</span>
+              <span>{lang === 'en' && q.code in QUOTE_EN ? QUOTE_EN[q.code] : q.label}</span>
               <b>{brl(q.price, 2)}</b>
               <small className={q.changePct >= 0 ? styles.textOk : styles.textWarn}>
                 {q.changePct >= 0 ? '▲' : '▼'} {Math.abs(q.changePct).toFixed(1)}%

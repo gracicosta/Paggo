@@ -209,6 +209,7 @@ export const limitsMsg = {
   twoTaps: { pt: '2 toques', en: '2 taps' },
   pickHint: { pt: 'Escolha uma categoria que ainda não tem limite e diga o valor.', en: "Choose a category that doesn't have a limit yet and enter the amount." },
   pickCategory: { pt: 'Escolha a categoria:', en: 'Choose the category:' },
+  pickCategoryGroup: { pt: 'Escolha a categoria', en: 'Choose the category' },
   allHaveLimit: {
     pt: 'Todas as categorias já têm limite. Para mudar um valor, toque na categoria na lista.',
     en: 'Every category already has a limit. To change an amount, tap the category in the list.',
