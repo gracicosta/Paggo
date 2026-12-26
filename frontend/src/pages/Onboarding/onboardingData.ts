@@ -7,7 +7,20 @@ import type {
   UserFinancialProfile,
 } from '../../types/auth';
 import { brl as brlDigits, brlInt, formatNumber, reaisToCents } from '../../utils/format';
-import { MONTH_NAMES, monthName, toIsoDate, toIsoMonth } from '../../utils/dates';
+import { MONTH_NAMES, monthName, months, toIsoDate, toIsoMonth } from '../../utils/dates';
+import { tr, type Msg } from '../../i18n';
+import {
+  aiPlanMsg,
+  goalStepMsg,
+  houseBillMsg,
+  incomeSourceMsg,
+  limitCategoryMsg,
+  stepNameMsg,
+  subscriptionMsg,
+} from '../../i18n/messages/onboarding';
+
+/** "dezembro de 2027" (sempre em português: vai para o texto salvo da meta). */
+const ptMonthYear = (d: Date) => `${MONTH_NAMES[d.getMonth()].toLowerCase()} de ${d.getFullYear()}`;
 import { GOAL_TYPES, type GoalTypeInfo } from '../../data/goalTypes';
 import { deadlineIn } from '../../data/goalSummary';
 
@@ -27,15 +40,24 @@ export { FREE_CATEGORY_LIMITS, FREE_SUBSCRIPTIONS, PREMIUM_PRICE };
 
 export const TOTAL_STEPS = 7;
 
+/** Passo com o nome lido na hora (segue o idioma). */
+const step = (n: keyof typeof stepNameMsg, optional: boolean) => ({
+  n,
+  get name() {
+    return tr(stepNameMsg[n]);
+  },
+  optional,
+});
+
 export const STEPS = [
-  { n: 1, name: 'Boas-vindas', optional: false },
-  { n: 2, name: 'Acessibilidade', optional: true },
-  { n: 3, name: 'Renda mensal', optional: false },
-  { n: 4, name: 'Contas fixas', optional: true },
-  { n: 5, name: 'Limites', optional: true },
-  { n: 6, name: 'Primeira meta', optional: true },
-  { n: 7, name: 'Seu plano', optional: false },
-] as const;
+  step(1, false),
+  step(2, true),
+  step(3, false),
+  step(4, true),
+  step(5, true),
+  step(6, true),
+  step(7, false),
+];
 
 /** Passo 3 é o único obrigatório. */
 export const REQUIRED_STEP = 3;
@@ -60,14 +82,21 @@ export const TONES: Record<Tone, { light: string; dark: string }> = {
    Catálogos
    ========================================================= */
 
-export const INCOME_SOURCES = [
-  { id: 'salario', label: 'Salário', emoji: '💼', tone: 'p' },
-  { id: 'extras', label: 'Bicos / extras', emoji: '🛠️', tone: 'o' },
-  { id: 'mei', label: 'MEI / negócio', emoji: '🏪', tone: 'b' },
-  { id: 'aposentadoria', label: 'Aposentadoria', emoji: '👵', tone: 'g' },
-  { id: 'pensao', label: 'Pensão / ajuda', emoji: '🤝', tone: 'y' },
-  { id: 'outro', label: 'Outro', emoji: '➕', tone: 't' },
-] as const satisfies ReadonlyArray<{ id: string; label: string; emoji: string; tone: Tone }>;
+/** Item de catálogo com o nome lido na hora: o id é o que fica salvo, o nome segue o idioma. */
+function named<T extends { id: string }>(item: T, names: Record<string, Msg>): T & { readonly label: string } {
+  return Object.defineProperty({ ...item }, 'label', { get: () => tr(names[item.id]), enumerable: true }) as T & {
+    readonly label: string;
+  };
+}
+
+export const INCOME_SOURCES: ReadonlyArray<{ id: string; label: string; emoji: string; tone: Tone }> = [
+  { id: 'salario', emoji: '💼', tone: 'p' as Tone },
+  { id: 'extras', emoji: '🛠️', tone: 'o' as Tone },
+  { id: 'mei', emoji: '🏪', tone: 'b' as Tone },
+  { id: 'aposentadoria', emoji: '👵', tone: 'g' as Tone },
+  { id: 'pensao', emoji: '🤝', tone: 'y' as Tone },
+  { id: 'outro', emoji: '➕', tone: 't' as Tone },
+].map((s) => named(s, incomeSourceMsg));
 
 /** null = "Varia" */
 export const PAYDAYS: Array<number | null> = [1, 5, 10, 15, 20, null];
@@ -85,22 +114,37 @@ export interface CatalogItem {
   color?: string;
 }
 
-export const HOUSE_BILLS: CatalogItem[] = [
-  { id: 'aluguel', label: 'Aluguel', emoji: '🏠', tone: 'p', value: 900, category: 'casa' },
-  { id: 'luz', label: 'Luz', emoji: '💡', tone: 'y', value: 120, category: 'casa' },
-  { id: 'agua', label: 'Água', emoji: '🚿', tone: 'b', value: 60, category: 'casa' },
-  { id: 'internet', label: 'Internet', emoji: '📶', tone: 't', value: 100, category: 'casa' },
-  { id: 'celular', label: 'Celular', emoji: '📱', tone: 'g', value: 50, category: 'outros' },
-  { id: 'gas', label: 'Gás', emoji: '🔥', tone: 'o', value: 110, category: 'casa' },
-  { id: 'escola', label: 'Escola', emoji: '🏫', tone: 'r', value: 400, category: 'educacao' },
-];
+type CatalogData = Omit<CatalogItem, 'label'>;
 
-export const SUBSCRIPTIONS: CatalogItem[] = [
-  { id: 'netflix', label: 'Netflix', emoji: '🎬', tone: 'r', value: 39.9, service: 'netflix', color: '#E50914' },
-  { id: 'spotify', label: 'Spotify', emoji: '🎵', tone: 'g', value: 21.9, service: 'spotify', color: '#1DB954' },
-  { id: 'academia', label: 'Academia', emoji: '🏋️', tone: 'o', value: 99, service: 'other', color: '#f97316' },
-  { id: 'prime', label: 'Prime', emoji: '📦', tone: 'b', value: 19.9, service: 'amazon', color: '#FF9900' },
-];
+export const HOUSE_BILLS: CatalogItem[] = (
+  [
+    { id: 'aluguel', emoji: '🏠', tone: 'p', value: 900, category: 'casa' },
+    { id: 'luz', emoji: '💡', tone: 'y', value: 120, category: 'casa' },
+    { id: 'agua', emoji: '🚿', tone: 'b', value: 60, category: 'casa' },
+    { id: 'internet', emoji: '📶', tone: 't', value: 100, category: 'casa' },
+    { id: 'celular', emoji: '📱', tone: 'g', value: 50, category: 'outros' },
+    { id: 'gas', emoji: '🔥', tone: 'o', value: 110, category: 'casa' },
+    { id: 'escola', emoji: '🏫', tone: 'r', value: 400, category: 'educacao' },
+  ] satisfies CatalogData[]
+).map((b) => named(b, houseBillMsg));
+
+export const SUBSCRIPTIONS: CatalogItem[] = (
+  [
+    { id: 'netflix', emoji: '🎬', tone: 'r', value: 39.9, service: 'netflix', color: '#E50914' },
+    { id: 'spotify', emoji: '🎵', tone: 'g', value: 21.9, service: 'spotify', color: '#1DB954' },
+    { id: 'academia', emoji: '🏋️', tone: 'o', value: 99, service: 'other', color: '#f97316' },
+    { id: 'prime', emoji: '📦', tone: 'b', value: 19.9, service: 'amazon', color: '#FF9900' },
+  ] satisfies CatalogData[]
+).map((s) => named(s, subscriptionMsg));
+
+/**
+ * Nome de uma conta ou assinatura marcada. As do catálogo seguem o idioma (o rascunho guarda o
+ * nome de quando foi marcada); as criadas pela pessoa ficam como ela escreveu.
+ */
+export function pickedLabel(item: PickedItem) {
+  if (item.custom) return item.label;
+  return [...HOUSE_BILLS, ...SUBSCRIPTIONS].find((c) => c.id === item.id)?.label ?? item.label;
+}
 
 export interface LimitCategory {
   id: string;
@@ -115,12 +159,14 @@ export interface LimitCategory {
   background: string;
 }
 
-export const LIMIT_CATEGORIES: LimitCategory[] = [
-  { id: 'mercado', label: 'Alimentação', emoji: '🛒', tone: 'g', share: 0.22, dashboardId: 'alimentacao', color: '#22c55e', background: '#DCFCE7' },
-  { id: 'transporte', label: 'Transporte', emoji: '🚌', tone: 'b', share: 0.08, dashboardId: 'transporte', color: '#eab308', background: '#FEF9C3' },
-  { id: 'lazer', label: 'Lazer', emoji: '🍔', tone: 'o', share: 0.09, dashboardId: 'lazer', color: '#a855f7', background: '#F3E8FF' },
-  { id: 'saude', label: 'Saúde', emoji: '💊', tone: 'r', share: 0.06, dashboardId: 'saude', color: '#ef4444', background: '#FEE2E2' },
-];
+export const LIMIT_CATEGORIES: LimitCategory[] = (
+  [
+    { id: 'mercado', emoji: '🛒', tone: 'g', share: 0.22, dashboardId: 'alimentacao', color: '#22c55e', background: '#DCFCE7' },
+    { id: 'transporte', emoji: '🚌', tone: 'b', share: 0.08, dashboardId: 'transporte', color: '#eab308', background: '#FEF9C3' },
+    { id: 'lazer', emoji: '🍔', tone: 'o', share: 0.09, dashboardId: 'lazer', color: '#a855f7', background: '#F3E8FF' },
+    { id: 'saude', emoji: '💊', tone: 'r', share: 0.06, dashboardId: 'saude', color: '#ef4444', background: '#FEE2E2' },
+  ] satisfies Omit<LimitCategory, 'label'>[]
+).map((c) => named(c, limitCategoryMsg));
 
 /** Tipo de meta do passo 6: o de data/goalTypes.ts com a cor do emoji usada no onboarding. */
 export interface GoalType extends GoalTypeInfo {
@@ -138,14 +184,15 @@ const GOAL_TONES: Record<string, Tone> = {
   outra: 'p',
 };
 
-export const GOALS: GoalType[] = GOAL_TYPES.map((g) => ({ ...g, tone: GOAL_TONES[g.id] ?? 'p' }));
+// Object.create mantém o nome e a frase da meta lidos na hora (seguem o idioma)
+export const GOALS: GoalType[] = GOAL_TYPES.map((g) => Object.assign(Object.create(g) as GoalTypeInfo, { tone: GOAL_TONES[g.id] ?? 'p' }));
 
 /** Prazos rápidos; "Escolher data" calcula os meses a partir do mês escolhido. */
 export const GOAL_MONTHS = [
-  { months: 6, label: '6 meses' },
-  { months: 12, label: '12 meses' },
-  { months: 18, label: '18 meses' },
-  { months: 24, label: '2 anos' },
+  { months: 6, label: goalStepMsg.months6 },
+  { months: 12, label: goalStepMsg.months12 },
+  { months: 18, label: goalStepMsg.months18 },
+  { months: 24, label: goalStepMsg.years2 },
 ];
 
 /* =========================================================
@@ -232,8 +279,8 @@ export function maskMoneyInt(text: string): string {
   return digits ? formatNumber(Number(digits)) : '';
 }
 
-/** Mês atual por extenso, com inicial maiúscula ("Novembro"). */
-export const currentMonthLabel = (d = new Date()) => MONTH_NAMES[d.getMonth()];
+/** Mês atual por extenso, com inicial maiúscula ("Novembro" / "November"). */
+export const currentMonthLabel = (d = new Date()) => months()[d.getMonth()];
 
 /**
  * A pessoa guarda uma parcela por mês a partir do mês que vem.
@@ -274,22 +321,22 @@ export function monthSummary(s: OnboardingState) {
 export function buildAiPlan(s: OnboardingState): AiPlanAction[] {
   const { leftover, goalMonthly } = monthSummary(s);
   const goal = GOALS.find((g) => g.id === s.goalId);
-  const goalName = s.goalName.trim() || goal?.label || 'sua meta';
-  const payday = s.payday ? `no dia ${s.payday}` : 'no dia em que o dinheiro cair';
+  const goalName = s.goalName.trim() || goal?.label || tr(aiPlanMsg.yourGoal);
+  const payday = s.payday ? tr(aiPlanMsg.onDay, { n: s.payday }) : tr(aiPlanMsg.onPayday);
   const actions: AiPlanAction[] = [];
 
   // 1. Meta (ou reserva, se não escolheu meta)
   if (goal && goalMonthly > 0) {
     actions.push({
-      text: `Separe **${brlInt(goalMonthly)}** ${payday}, assim que o salário cair.`,
-      detail: `Vai direto para o cofrinho "${goalName}".`,
+      text: tr(aiPlanMsg.goalText, { value: brlInt(goalMonthly), when: payday }),
+      detail: tr(aiPlanMsg.goalDetail, { name: goalName }),
       tag: 'Meta',
     });
   } else {
     const reserve = roundTo(Math.max(leftover, 0) * 0.3, 10) || roundTo(s.income * 0.05, 10);
     actions.push({
-      text: `Comece uma reserva: guarde **${brlInt(reserve)}** ${payday}.`,
-      detail: 'Uma reserva evita aperto quando aparece um gasto inesperado.',
+      text: tr(aiPlanMsg.reserveText, { value: brlInt(reserve), when: payday }),
+      detail: tr(aiPlanMsg.reserveDetail),
       tag: 'Meta',
     });
   }
@@ -298,16 +345,17 @@ export function buildAiPlan(s: OnboardingState): AiPlanAction[] {
   const topLimit = [...s.limits].sort((a, b) => b.value - a.value)[0];
   const topCat = topLimit && LIMIT_CATEGORIES.find((c) => c.id === topLimit.id);
   if (topLimit && topCat && topLimit.value > 0) {
-    const where = `em ${topCat.label.toLowerCase()}`;
+    // O nome vai em minúsculas no meio da frase ("em alimentação" / "on food")
+    const name = topCat.label.toLowerCase();
     actions.push({
-      text: `Tente gastar até **${brlInt(topLimit.value / 4)} por semana** ${where}.`,
-      detail: `Assim você fica dentro do limite de ${brlInt(topLimit.value)}.`,
+      text: tr(aiPlanMsg.weekText, { value: brlInt(topLimit.value / 4), name }),
+      detail: tr(aiPlanMsg.weekDetail, { value: brlInt(topLimit.value) }),
       tag: 'Economia',
     });
   } else {
     actions.push({
-      text: `Defina um limite para **alimentação**: cerca de ${brlInt(suggestedLimit(LIMIT_CATEGORIES[0], s.income))} por mês.`,
-      detail: 'Você pode criar limites a qualquer momento no painel.',
+      text: tr(aiPlanMsg.foodText, { value: brlInt(suggestedLimit(LIMIT_CATEGORIES[0], s.income)) }),
+      detail: tr(aiPlanMsg.foodDetail),
       tag: 'Economia',
     });
   }
@@ -316,24 +364,25 @@ export function buildAiPlan(s: OnboardingState): AiPlanAction[] {
   const subsTotal = sum(s.subscriptions);
   if (leftover - goalMonthly < 0) {
     actions.push({
-      text: `Suas contas e limites passam da renda em **${brlInt(Math.abs(leftover - goalMonthly))}**.`,
-      detail: 'Revise os limites ou aumente o prazo da meta para fechar o mês no azul.',
+      text: tr(aiPlanMsg.overText, { value: brlInt(Math.abs(leftover - goalMonthly)) }),
+      detail: tr(aiPlanMsg.overDetail),
       tag: 'Atenção',
     });
   } else if (subsTotal > 0) {
     const priciest = [...s.subscriptions].sort((a, b) => b.value - a.value)[0];
-    let detail = `Cancelar ${priciest.label} libera ${brl(priciest.value)} por mês.`;
+    const name = pickedLabel(priciest);
+    let detail = tr(aiPlanMsg.cancelFrees, { name, value: brl(priciest.value) });
     if (goal && goalMonthly > 0) {
       const faster = Math.ceil(s.goalAmount / (goalMonthly + priciest.value));
       const saved = s.goalMonths - faster;
-      if (saved >= 1) detail = `Cancelar ${priciest.label} ajuda a chegar na meta ${saved} ${saved === 1 ? 'mês' : 'meses'} antes.`;
+      if (saved >= 1) detail = tr(saved === 1 ? aiPlanMsg.cancelFaster1 : aiPlanMsg.cancelFaster, { name, n: saved });
     }
-    actions.push({ text: `Suas assinaturas somam **${brl(subsTotal)}**. Usa todas?`, detail, tag: 'Dica' });
+    actions.push({ text: tr(aiPlanMsg.subsText, { value: brl(subsTotal) }), detail, tag: 'Dica' });
   } else {
     const free = Math.max(leftover - goalMonthly, 0);
     actions.push({
-      text: `Ainda sobram **${brlInt(free)}** por mês no seu plano.`,
-      detail: 'Anote os gastos do dia a dia no Paggo para ver para onde esse valor vai.',
+      text: tr(aiPlanMsg.leftText, { value: brlInt(free) }),
+      detail: tr(aiPlanMsg.leftDetail),
       tag: 'Dica',
     });
   }
@@ -352,7 +401,7 @@ export function toFinancialProfile(s: OnboardingState, plan: AiPlanAction[]): Us
   // Nenhuma conta nasce "paga": quem decide é a pessoa, no cartão de boas-vindas do Início (#29).
   const fixedBills: FixedBillItem[] = s.bills.map((b, i) => ({
     id: `bill_${i + 1}`,
-    title: b.label,
+    title: pickedLabel(b),
     value: b.value,
     dueDay,
     category: allBills.find((c) => c.id === b.id)?.category ?? 'outros',
@@ -363,7 +412,7 @@ export function toFinancialProfile(s: OnboardingState, plan: AiPlanAction[]): Us
     const cat = SUBSCRIPTIONS.find((c) => c.id === sub.id);
     return {
       id: `sub_${i + 1}`,
-      name: sub.label,
+      name: pickedLabel(sub),
       price: sub.value,
       dueDay,
       service: cat?.service ?? 'other',
@@ -388,7 +437,8 @@ export function toFinancialProfile(s: OnboardingState, plan: AiPlanAction[]): Us
           {
             id: 1,
             title: s.goalName.trim() || goal.label,
-            description: `${brlInt(goalMonthly)} por mês até ${monthName(goalEndDate(s.goalMonths))} ${goal.emoji}`,
+            // Texto salvo junto com a meta: fica em português, como antes
+            description: `${brlInt(goalMonthly)} por mês até ${ptMonthYear(goalEndDate(s.goalMonths))} ${goal.emoji}`,
             savedAmount: 0,
             goalAmount: s.goalAmount,
             progress: 0,

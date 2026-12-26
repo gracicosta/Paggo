@@ -1,9 +1,11 @@
 import React, { useLayoutEffect, useRef, useState } from 'react';
 import { LuCalendar } from 'react-icons/lu';
 import { useDismiss } from '../../hooks/useDismiss';
-import { monthsShortLower, parseIsoMonth, toIsoMonth } from '../../utils/dates';
+import { monthsShort, monthsShortLower, parseIsoMonth, toIsoMonth } from '../../utils/dates';
 import { MonthGrid } from '../../components/ui/MonthGrid';
 import o from './Onboarding.module.css';
+import { getLang, useT } from '../../i18n';
+import { goalStepMsg as gs } from '../../i18n/messages/onboarding';
 
 /** Quantos anos à frente o calendário deixa escolher. */
 const MAX_YEARS = 10;
@@ -19,6 +21,7 @@ export const MonthPicker: React.FC<{
   min: string;
   onChange: (value: string | null) => void;
 }> = ({ value, min, onChange }) => {
+  const t = useT();
   const minP = parseIsoMonth(min);
   const maxYear = minP.y + MAX_YEARS;
   const [open, setOpen] = useState(false);
@@ -50,7 +53,11 @@ export const MonthPicker: React.FC<{
     popRef.current.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }, [open]);
 
-  const label = selected ? `${monthsShortLower()[selected.m]} de ${selected.y}` : 'Escolher data';
+  const label = selected
+    ? getLang() === 'en'
+      ? `${monthsShort()[selected.m]} ${selected.y}`
+      : `${monthsShortLower()[selected.m]} de ${selected.y}`
+    : t(gs.pickDate);
 
   return (
     <div className={o.mpWrap} ref={wrapRef}>
@@ -72,7 +79,7 @@ export const MonthPicker: React.FC<{
           className={o.mp}
           ref={popRef}
           role="dialog"
-          aria-label="Escolher mês e ano da meta"
+          aria-label={t(gs.pickDateDialog)}
           style={{ left: offset }}
           onKeyDown={(e) => e.key === 'Escape' && close()}
         >
@@ -106,10 +113,10 @@ export const MonthPicker: React.FC<{
                 close();
               }}
             >
-              Limpar
+              {t(gs.clear)}
             </button>
             <button type="button" className={o.mpLink} onClick={() => close()}>
-              Fechar
+              {t(gs.close)}
             </button>
           </div>
         </div>

@@ -1,23 +1,27 @@
 import React from 'react';
 import { LuMoon, LuSun } from 'react-icons/lu';
-import { CHART_PALETTES, FONT_STEPS } from '../../../constants/palettes';
+import { CHART_PALETTES, FONT_STEP_NAMES, FONT_STEPS } from '../../../constants/palettes';
 import type { PaletteId } from '../../../types/prefs';
 import { Check, StepTitle, type StepProps } from '../OnboardingUi';
 import o from '../Onboarding.module.css';
+import { useT } from '../../../i18n';
+import { Rich } from '../../../i18n/Rich';
+import type { Msg } from '../../../i18n';
+import { a11yStepMsg as a } from '../../../i18n/messages/onboarding';
 
-const PALETTES: Array<{ id: PaletteId; name: string; hint: string }> = [
-  { id: 'padrao', name: 'Padrão', hint: 'cores normais' },
-  { id: 'protan', name: 'Vermelho e verde', hint: 'protan / deutan' },
-  { id: 'tritan', name: 'Azul e amarelo', hint: 'tritan' },
-  { id: 'contraste', name: 'Alto contraste', hint: 'preto e branco' },
+const PALETTES: Array<{ id: PaletteId; name: Msg; hint: Msg }> = [
+  { id: 'padrao', name: a.padrao, hint: a.padraoHint },
+  { id: 'protan', name: a.protan, hint: a.protanHint },
+  { id: 'tritan', name: a.tritan, hint: a.tritanHint },
+  { id: 'contraste', name: a.contraste, hint: a.contrasteHint },
 ];
 
 /** 4 tamanhos do design → posições em FONT_STEPS (A+ na barra ainda chega ao 5º, "máximo"). */
 const SIZES = [
-  { step: 0, name: 'Pequena', px: 15 },
-  { step: 1, name: 'Normal', px: 19 },
-  { step: 2, name: 'Grande', px: 24 },
-  { step: 3, name: 'Muito grande', px: 29 },
+  { step: 0, name: FONT_STEP_NAMES[0], px: 15 },
+  { step: 1, name: FONT_STEP_NAMES[1], px: 19 },
+  { step: 2, name: FONT_STEP_NAMES[2], px: 24 },
+  { step: 3, name: FONT_STEP_NAMES[3], px: 29 },
 ];
 
 /**
@@ -25,15 +29,16 @@ const SIZES = [
  * O tipo de letra fica para a tela de Configurações (decisão da Dev, 25/11).
  */
 export const StepAccessibility: React.FC<StepProps> = ({ prefs, onPrefsChange, firstName }) => {
+  const t = useT();
   const sizeStep = Math.min(prefs.fontStep, 3);
 
   return (
     <>
-      <StepTitle>Deixe o Paggo do seu jeito</StepTitle>
-      <p className={o.sub}>Escolha como prefere ver o app. Dá para mudar depois nas configurações.</p>
+      <StepTitle>{t(a.title)}</StepTitle>
+      <p className={o.sub}>{t(a.sub)}</p>
 
       <fieldset className={o.sec}>
-        <legend className={o.secT}>Aparência</legend>
+        <legend className={o.secT}>{t(a.look)}</legend>
         <div className={o.g2}>
           {[false, true].map((dark) => {
             const on = prefs.dark === dark;
@@ -56,7 +61,7 @@ export const StepAccessibility: React.FC<StepProps> = ({ prefs, onPrefsChange, f
                 </span>
                 <span className={o.themeName}>
                   {dark ? <LuMoon size={17} aria-hidden="true" /> : <LuSun size={17} aria-hidden="true" />}
-                  {dark ? 'Escuro' : 'Claro'}
+                  {t(dark ? a.dark : a.light)}
                 </span>
               </button>
             );
@@ -66,7 +71,7 @@ export const StepAccessibility: React.FC<StepProps> = ({ prefs, onPrefsChange, f
 
       <fieldset className={o.sec}>
         <legend className={o.secT}>
-          Cores dos gráficos <em>para quem tem daltonismo</em>
+          <Rich msg={a.colors} tags={{ em: (x) => <em>{x}</em> }} />
         </legend>
         <div className={o.g4}>
           {PALETTES.map((p) => {
@@ -85,8 +90,8 @@ export const StepAccessibility: React.FC<StepProps> = ({ prefs, onPrefsChange, f
                     <i key={c} style={{ background: c }} />
                   ))}
                 </span>
-                {p.name}
-                <small>{p.hint}</small>
+                {t(p.name)}
+                <small>{t(p.hint)}</small>
               </button>
             );
           })}
@@ -95,7 +100,7 @@ export const StepAccessibility: React.FC<StepProps> = ({ prefs, onPrefsChange, f
 
       <fieldset className={o.sec}>
         <legend className={o.secT}>
-          Tamanho da letra <em>veja como fica e escolha</em>
+          <Rich msg={a.size} tags={{ em: (x) => <em>{x}</em> }} />
         </legend>
         <div className={`${o.card} ${o.sizeBox}`}>
           <div className={o.sizes}>
@@ -112,15 +117,15 @@ export const StepAccessibility: React.FC<StepProps> = ({ prefs, onPrefsChange, f
                   <b style={{ fontSize: sz.px }} aria-hidden="true">
                     Aa
                   </b>
-                  <small>{sz.name}</small>
+                  <small>{t(sz.name)}</small>
                 </button>
               );
             })}
           </div>
           <div className={o.prev} aria-live="polite">
-            <em>Prévia</em>
+            <em>{t(a.preview)}</em>
             <span style={{ fontSize: `${Math.round(19 * FONT_STEPS[prefs.fontStep])}px` }}>
-              Olá{firstName ? `, ${firstName}` : ''}! Assim fica o texto.
+              {firstName ? t(a.previewName, { name: firstName }) : t(a.previewText)}
             </span>
           </div>
         </div>

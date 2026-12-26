@@ -3,6 +3,8 @@ import { LuCheck, LuCrown, LuX } from 'react-icons/lu';
 import type { Prefs } from '../../types/prefs';
 import { FREE_CATEGORY_LIMITS, FREE_SUBSCRIPTIONS, PREMIUM_PRICE, TONES, type OnboardingState, type Tone } from './onboardingData';
 import o from './Onboarding.module.css';
+import { useT } from '../../i18n';
+import { onbMsg as m } from '../../i18n/messages/onboarding';
 
 /** O que cada passo recebe do OnboardingPage. */
 export interface StepProps {
@@ -37,6 +39,7 @@ export const StepTitle: React.FC<{ children: React.ReactNode }> = ({ children })
 
 /** Janela "Conheça o Premium" (o pagamento ainda não existe no protótipo). */
 export const PremiumModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
+  const t = useT();
   const closeRef = useRef<HTMLButtonElement>(null);
   const [asked, setAsked] = React.useState(false);
 
@@ -63,42 +66,42 @@ export const PremiumModal: React.FC<{ onClose: () => void }> = ({ onClose }) => 
             <LuCrown size={22} />
           </span>
           <h2 id="premium-title">Paggo Premium</h2>
-          <button type="button" className={o.iconBtn} style={{ marginLeft: 'auto' }} onClick={onClose} aria-label="Fechar">
+          <button type="button" className={o.iconBtn} style={{ marginLeft: 'auto' }} onClick={onClose} aria-label={t(m.close)}>
             <LuX size={18} />
           </button>
         </div>
         <p className={o.price}>
-          {PREMIUM_PRICE} <small>por mês</small>
+          {PREMIUM_PRICE} <small>{t(m.perMonth)}</small>
         </p>
         <ul className={o.perks}>
           <li>
             <LuCheck size={16} strokeWidth={3} aria-hidden="true" />
-            Assinaturas sem limite (no grátis são {FREE_SUBSCRIPTIONS})
+            {t(m.perkSubs, { n: FREE_SUBSCRIPTIONS })}
           </li>
           <li>
             <LuCheck size={16} strokeWidth={3} aria-hidden="true" />
-            Limites em todas as categorias (no grátis são {FREE_CATEGORY_LIMITS})
+            {t(m.perkLimits, { n: FREE_CATEGORY_LIMITS })}
           </li>
           <li>
             <LuCheck size={16} strokeWidth={3} aria-hidden="true" />
-            Assistente de IA sem limite de conversas
+            {t(m.perkAi)}
           </li>
           <li>
             <LuCheck size={16} strokeWidth={3} aria-hidden="true" />
-            Várias metas ao mesmo tempo
+            {t(m.perkGoals)}
           </li>
         </ul>
         {asked && (
           <p className={o.note} role="status">
-            O pagamento chega na próxima versão. Você poderá assinar pelo menu do painel. Por enquanto, siga no plano grátis.
+            {t(m.premiumSoon)}
           </p>
         )}
         <div className={o.modalBtns}>
           <button type="button" className={o.back} onClick={onClose} ref={closeRef}>
-            Agora não
+            {t(m.notNow)}
           </button>
           <button type="button" className={o.submit} onClick={() => setAsked(true)}>
-            Quero o Premium
+            {t(m.wantPremium)}
           </button>
         </div>
       </div>

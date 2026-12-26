@@ -15,9 +15,13 @@ import {
 } from '../onboardingData';
 import o from '../Onboarding.module.css';
 import { formatNumber } from '../../../utils/format';
+import { useT } from '../../../i18n';
+import { Rich } from '../../../i18n/Rich';
+import { goalStepMsg as m } from '../../../i18n/messages/onboarding';
 
 /** Passo 6 (opcional): primeira meta, quanto precisa e em quanto tempo. */
 export const StepGoal: React.FC<StepProps> = ({ state, update, prefs }) => {
+  const t = useT();
   const goal = GOALS.find((g) => g.id === state.goalId);
   const { leftover, goalMonthly } = monthSummary(state);
   const [cMain, , , cNeg] = chartColors(prefs);
@@ -36,10 +40,10 @@ export const StepGoal: React.FC<StepProps> = ({ state, update, prefs }) => {
 
   return (
     <>
-      <StepTitle>Qual é o seu primeiro sonho?</StepTitle>
-      <p className={o.sub}>Escolha uma meta. O Paggo mostra quanto guardar por mês para chegar lá.</p>
+      <StepTitle>{t(m.title)}</StepTitle>
+      <p className={o.sub}>{t(m.sub)}</p>
 
-      <div className={o.goals} role="group" aria-label="Tipo de meta">
+      <div className={o.goals} role="group" aria-label={t(m.type)}>
         {GOALS.map((g) => {
           const on = state.goalId === g.id;
           return (
@@ -62,19 +66,19 @@ export const StepGoal: React.FC<StepProps> = ({ state, update, prefs }) => {
         <>
           <div className={o.fields}>
             <div className={o.field}>
-              <label htmlFor="onb-goal-name">Nome da meta</label>
+              <label htmlFor="onb-goal-name">{t(m.name)}</label>
               <div className={o.box}>
                 <input
                   id="onb-goal-name"
                   value={state.goalName}
                   maxLength={40}
-                  placeholder={goal.id === 'outra' ? 'Ex.: Notebook novo' : `Ex.: ${goal.label} para Salvador`}
+                  placeholder={goal.id === 'outra' ? t(m.otherPlaceholder) : t(m.placeholder, { type: goal.label })}
                   onChange={(e) => update({ goalName: e.target.value })}
                 />
               </div>
             </div>
             <div className={o.field}>
-              <label htmlFor="onb-goal-amount">Quanto precisa</label>
+              <label htmlFor="onb-goal-amount">{t(m.amount)}</label>
               <div className={o.box}>
                 <span className={o.pref} aria-hidden="true">
                   R$
@@ -93,19 +97,19 @@ export const StepGoal: React.FC<StepProps> = ({ state, update, prefs }) => {
           </div>
 
           <fieldset className={o.sec} style={{ marginTop: 14 }}>
-            <legend className={o.secT}>Em quanto tempo?</legend>
+            <legend className={o.secT}>{t(m.when)}</legend>
             <div className={o.chips}>
-              {GOAL_MONTHS.map((m) => {
-                const on = !state.goalDate && state.goalMonths === m.months;
+              {GOAL_MONTHS.map((gm) => {
+                const on = !state.goalDate && state.goalMonths === gm.months;
                 return (
                   <button
-                    key={m.months}
+                    key={gm.months}
                     type="button"
                     className={`${o.chip} ${on ? o.chipSel : ''}`}
                     aria-pressed={on}
-                    onClick={() => update({ goalMonths: m.months, goalDate: null })}
+                    onClick={() => update({ goalMonths: gm.months, goalDate: null })}
                   >
-                    {m.label}
+                    {t(gm.label)}
                   </button>
                 );
               })}
@@ -127,17 +131,17 @@ export const StepGoal: React.FC<StepProps> = ({ state, update, prefs }) => {
                 <span>{state.goalMonths}x</span>
               </div>
               <p>
-                Guardando <b className={o.big}>{brlInt(goalMonthly)} por mês</b>
+                <Rich msg={m.saving} vars={{ value: brlInt(goalMonthly) }} tags={{ big: (x) => <b className={o.big}>{x}</b> }} />
                 <br />
                 {goal.verb} <b>{monthName(goalEndDate(state.goalMonths))}</b>.{' '}
                 {fits ? (
-                  <>Isso cabe na sua sobra de {brlInt(leftover)}. 🎉</>
+                  <>{t(m.fits, { value: brlInt(leftover) })}</>
                 ) : (
                   <span className={o.warnNote}>
                     <LuCircleAlert size={14} aria-hidden="true" style={{ display: 'inline-block', verticalAlign: '-2px' }} />{' '}
                     {leftover > 0
-                      ? `Passa da sua sobra de ${brlInt(leftover)}. Tente um prazo maior.`
-                      : 'Hoje não sobra dinheiro no mês. Reveja contas e limites ou escolha um prazo maior.'}
+                      ? t(m.tooMuch, { value: brlInt(leftover) })
+                      : t(m.nothingLeft)}
                   </span>
                 )}
               </p>
