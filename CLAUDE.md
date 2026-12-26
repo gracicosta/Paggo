@@ -72,9 +72,9 @@ Carlos (38, metas), Seu Roberto (idoso, boletos e acessibilidade), Ana (MEI), Ma
   só maiores de 18. Renda é pedida no onboarding, não no cadastro.
 - Onboarding em 7 passos; só a renda é obrigatória.
 - Acessibilidade grátis para todos: modo escuro, paletas para daltônicos, A-/A+, Aa.
+  Tema, tamanho da letra, tipo de letra e paleta ficam na tela de Configurações (engrenagem do topo).
 - Idiomas: português e inglês. Abre no idioma do navegador (outros idiomas abrem em português);
   troca no rodapé das telas de entrada e em Configurações.
-  Tema, tamanho da letra, tipo de letra e paleta ficam na tela de Configurações (engrenagem do topo).
 
 ## Antes de dizer que está pronto
 
