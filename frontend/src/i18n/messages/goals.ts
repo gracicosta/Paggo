@@ -60,7 +60,6 @@ export const goalsMsg = {
     en: 'How about starting one? It can be a trip, an emergency fund or your own home.',
   },
   freeLimit: { pt: 'No plano grátis cabem {n} metas ao mesmo tempo.', en: 'The free plan allows {n} goals at a time.' },
-  seePremium: { pt: 'Ver o Premium', en: 'See Premium' },
   done: { pt: 'Metas que você já conquistou', en: 'Goals you have reached' },
 
   // Cartão da meta
@@ -127,17 +126,6 @@ export const goalsMsg = {
   },
   create: { pt: 'Criar meta', en: 'Create goal' },
 
-  // Premium
-  premiumTitle: { pt: 'Mais metas no Premium', en: 'More goals with Premium' },
-  premiumText: {
-    pt: 'No plano grátis cabem <b>{n} metas</b> ao mesmo tempo. Com o Premium ({price}/mês) você cria quantas quiser.',
-    en: 'The free plan allows <b>{n} goals</b> at a time. With Premium ({price}/month) you can create as many as you like.',
-  },
-  premiumSoon: {
-    pt: 'O pagamento do Premium ainda não está disponível neste protótipo.',
-    en: 'Premium payment is not available yet in this prototype.',
-  },
-  gotIt: { pt: 'Entendi', en: 'Got it' },
 
   // Descrição das transações do cofrinho (o que fica salvo continua em português)
   piggyDeposit: { pt: 'Cofrinho: {name}', en: 'Piggy bank: {name}' },

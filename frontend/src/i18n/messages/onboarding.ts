@@ -46,7 +46,7 @@ export const subscriptionMsg = {
   prime: { pt: 'Prime', en: 'Prime' },
 } satisfies Messages;
 
-/** Moldura do onboarding (painel roxo, cabeçalho do celular, botões, rodapé, janela do Premium). */
+/** Moldura do onboarding (painel roxo, cabeçalho do celular, botões, rodapé). */
 export const onbMsg = {
   start: { pt: 'Vamos começar', en: "Let's start" },
   createPlan: { pt: 'Criar meu plano', en: 'Create my plan' },
@@ -74,21 +74,6 @@ export const onbMsg = {
   stepOf: { pt: 'Passo {n} de {total} · {name}', en: 'Step {n} of {total} · {name}' },
   stepOfShort: { pt: 'Passo <b>{n} de {total}</b>', en: 'Step <b>{n} of {total}</b>' },
   protected: { pt: 'Seus dados ficam protegidos', en: 'Your data stays protected' },
-
-  // Janela do Premium
-  close: { pt: 'Fechar', en: 'Close' },
-  perMonth: { pt: 'por mês', en: 'a month' },
-  perkSubs: { pt: 'Assinaturas sem limite (no grátis são {n})', en: 'Unlimited subscriptions (the free plan has {n})' },
-  perkLimits: { pt: 'Limites em todas as categorias (no grátis são {n})', en: 'Limits on every category (the free plan has {n})' },
-  perkAi: { pt: 'Assistente de IA sem limite de conversas', en: 'AI assistant with unlimited chats' },
-  perkGoals: { pt: 'Várias metas ao mesmo tempo', en: 'Several goals at the same time' },
-  premiumSoon: {
-    pt: 'O pagamento chega na próxima versão. Você poderá assinar pelo menu do painel. Por enquanto, siga no plano grátis.',
-    en: 'Payment arrives in the next version. You will be able to subscribe from the dashboard menu. For now, stay on the free plan.',
-  },
-  notNow: { pt: 'Agora não', en: 'Not now' },
-  wantPremium: { pt: 'Quero o Premium', en: 'I want Premium' },
-  seePremium: { pt: 'Ver Premium', en: 'See Premium' },
 } satisfies Messages;
 
 /** Passo 1. */

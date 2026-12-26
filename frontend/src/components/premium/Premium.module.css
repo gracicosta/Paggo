@@ -1,0 +1,226 @@
+/* Janela "Paggo Premium" (#23, opção A). Usa as cores do tema de onde abriu (app ou onboarding). */
+
+.title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+}
+
+.crown {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 1.8em;
+  height: 1.8em;
+  border-radius: 0.6em;
+  background: linear-gradient(135deg, #6d28d9, #9333ea);
+  color: #fff;
+}
+
+/* Por que abriu: "Você já tem 3 metas…" */
+.reason {
+  margin: 0 0 0.9em;
+  padding: 0.7em 0.9em;
+  border-radius: 0.8em;
+  background: var(--warn-bg);
+  color: var(--warn);
+  font-size: 0.9em;
+  font-weight: 600;
+}
+
+.price {
+  margin: 0;
+  color: var(--muted);
+}
+
+.price b {
+  color: var(--text);
+  font-size: 2em;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.muted {
+  margin: 0.15em 0 0;
+  color: var(--muted);
+  font-size: 0.92em;
+}
+
+/* Comparação: a coluna do Premium tem fundo lilás de cima a baixo */
+.compare {
+  container-type: inline-size;
+  margin: 1em 0;
+}
+
+.table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 0.92em;
+}
+
+.table th,
+.table td {
+  padding: 0.6em;
+  border-top: 1px solid var(--border);
+  text-align: center;
+  vertical-align: middle;
+}
+
+.table thead th,
+.table thead td {
+  border-top: 0;
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.table tbody th {
+  text-align: left;
+  font-weight: 500;
+  color: var(--text);
+}
+
+.table tbody td {
+  color: var(--muted);
+}
+
+.pro {
+  background: var(--soft);
+}
+
+.table tbody td.pro {
+  color: var(--text);
+  font-weight: 800;
+}
+
+.table thead .pro {
+  border-radius: 0.75em 0.75em 0 0;
+  color: var(--primary);
+  font-weight: 800;
+}
+
+.table tbody tr:last-child .pro {
+  border-radius: 0 0 0.75em 0.75em;
+}
+
+.proHead {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3em;
+  white-space: nowrap;
+}
+
+.check {
+  display: inline-flex;
+  vertical-align: middle;
+}
+
+.pro .check {
+  color: var(--primary);
+}
+
+/*
+ * Janela estreita (celular pequeno ou letra grande): as três colunas não cabem.
+ * Cada linha vira um bloco: o nome em cima e, embaixo, "Grátis" e "Premium" lado a lado.
+ * Medido em em: a tabela precisa de ~19em; abaixo de 20em ela empilha.
+ */
+@container (max-width: 20em) {
+  .table,
+  .table tbody,
+  .table tbody th,
+  .table tbody td {
+    display: block;
+  }
+
+  /* Os títulos das colunas passam para dentro de cada caixa; continuam para leitores de tela */
+  .table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .table tbody tr {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.4em;
+    padding: 0.75em 0;
+    border-top: 1px solid var(--border);
+  }
+
+  .table tbody tr:first-child {
+    border-top: 0;
+    padding-top: 0;
+  }
+
+  .table tbody th {
+    grid-column: 1 / -1;
+    padding: 0;
+    border-top: 0;
+    font-weight: 700;
+  }
+
+  .table tbody td {
+    padding: 0.45em 0.7em;
+    border: 1px solid var(--border);
+    border-radius: 0.6em;
+    text-align: left;
+  }
+
+  .table tbody td.pro {
+    border-color: transparent;
+  }
+
+  .table tbody tr:last-child .pro {
+    border-radius: 0.6em;
+  }
+
+  .table tbody td::before {
+    content: attr(data-label);
+    display: block;
+    color: var(--muted);
+    font-size: 0.8em;
+    font-weight: 700;
+  }
+
+  .table tbody td.pro::before {
+    color: var(--primary);
+  }
+}
+
+/* Quando o pagamento ainda não existe */
+.soon {
+  margin: 0 0 0.9em;
+  padding: 0.7em 0.9em;
+  border-radius: 0.8em;
+  background: var(--soft);
+  color: var(--text);
+  font-size: 0.9em;
+}
+
+.actions {
+  display: grid;
+  gap: 0.6em;
+}
+
+.actions button {
+  width: 100%;
+  justify-content: center;
+}
+
+.secure {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45em;
+  margin: 0.9em 0 0;
+  color: var(--muted);
+  font-size: 0.82em;
+  text-align: center;
+}
+
+.secure svg {
+  flex: none;
+}

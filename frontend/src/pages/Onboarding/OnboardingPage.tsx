@@ -9,7 +9,9 @@ import { clearDraft } from '../../services/onboardingDraftService';
 import logo from '../../assets/images/paggo-logo.png';
 import styles from '../Auth/AuthPage.module.css';
 import o from './Onboarding.module.css';
-import { PremiumModal, type StepProps } from './OnboardingUi';
+import { type StepProps } from './OnboardingUi';
+import { PremiumDialog } from '../../components/premium/PremiumDialog';
+import type { PremiumReason } from '../../components/premium/premiumContext';
 import {
   REQUIRED_STEP,
   STEPS,
@@ -58,7 +60,7 @@ export const OnboardingPage: React.FC = () => {
   const { prefs, updatePrefs } = usePrefs();
   const [state, setState] = useOnboardingDraft(userId);
   const [incomeError, setIncomeError] = useState(false);
-  const [premiumOpen, setPremiumOpen] = useState(false);
+  const [premium, setPremium] = useState<{ reason?: PremiumReason } | null>(null);
 
   const { step } = state;
   const prevStep = useRef(step);
@@ -73,7 +75,7 @@ export const OnboardingPage: React.FC = () => {
     document.getElementById('onb-title')?.focus({ preventScroll: true });
   }, [step]);
 
-  const closePremium = useCallback(() => setPremiumOpen(false), []);
+  const closePremium = useCallback(() => setPremium(null), []);
   const update = useCallback((next: Partial<OnboardingState>) => setState((s) => ({ ...s, ...next })), [setState]);
 
   // O plano é gerado uma vez ao chegar no passo 7 (e refeito se a pessoa voltar e mudar algo)
@@ -124,7 +126,7 @@ export const OnboardingPage: React.FC = () => {
     update,
     prefs,
     onPrefsChange: updatePrefs,
-    openPremium: () => setPremiumOpen(true),
+    openPremium: (reason) => setPremium({ reason }),
     firstName,
   };
 
@@ -291,7 +293,7 @@ export const OnboardingPage: React.FC = () => {
         </footer>
       </main>
 
-      {premiumOpen && <PremiumModal onClose={closePremium} />}
+      {premium && <PremiumDialog reason={premium.reason} onClose={closePremium} />}
     </div>
   );
 };

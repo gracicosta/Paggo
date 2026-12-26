@@ -164,6 +164,27 @@
   gap: 0.625em;
 }
 
+/* Selo "Ano todo no Premium": vira botão que abre a janela do Premium (#23), sem mudar a cara */
+.pillButton {
+  display: inline-flex;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.pillButton:hover {
+  filter: brightness(1.12);
+}
+
+.pillButton:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+}
+
 .balanceChart {
   flex: 1;
   min-height: 10.625em;

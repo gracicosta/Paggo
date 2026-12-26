@@ -2,12 +2,14 @@ import { LuCrown, LuSparkles } from 'react-icons/lu';
 import type { AiPlanAction } from '../../types/auth';
 import { Modal } from '../ui/Modal';
 import { RichText } from '../ui/RichText';
-import { PREMIUM_PRICE } from '../../data/plans';
+import { premiumPrice } from '../../data/plans';
 import styles from './Ai.module.css';
 import { useT } from '../../i18n';
 import { Rich } from '../../i18n/Rich';
 import { planModalMsg as pm } from '../../i18n/messages/assistant';
 import { planTagMsg } from '../../i18n/messages/onboarding';
+import { Button } from '../ui/Button';
+import { premiumMsg } from '../../i18n/messages/premium';
 
 /**
  * Janela do "Plano com IA": as 3 ações práticas devolvidas por POST /ai/plan
@@ -18,12 +20,15 @@ export function AiPlanModal({
   loading,
   blocked,
   onClose,
+  onSeePremium,
 }: {
   actions: AiPlanAction[];
   loading: boolean;
   /** Mensagem de cota estourada no grátis (Slide 8): mostra o convite do Premium. */
   blocked?: string;
   onClose: () => void;
+  /** Cota do grátis acabou: abre a janela do Premium (#23). */
+  onSeePremium?: () => void;
 }) {
   const t = useT();
   return (
@@ -38,8 +43,13 @@ export function AiPlanModal({
           <LuCrown size={22} aria-hidden="true" />
           <p>{blocked}</p>
           <small>
-            <Rich msg={pm.premium} vars={{ price: PREMIUM_PRICE }} tags={{ b: (x) => <b>{x}</b> }} />
+            <Rich msg={pm.premium} vars={{ price: premiumPrice() }} tags={{ b: (x) => <b>{x}</b> }} />
           </small>
+          {onSeePremium && (
+            <Button variant="primary" size="sm" onClick={onSeePremium}>
+              <LuCrown size={15} aria-hidden="true" /> {t(premiumMsg.seePremium)}
+            </Button>
+          )}
         </div>
       ) : (
         <ol className={styles.planList} aria-live="polite">

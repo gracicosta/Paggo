@@ -13,11 +13,13 @@ import o from '../Onboarding.module.css';
 import { formatNumber } from '../../../utils/format';
 import { useT } from '../../../i18n';
 import { Rich } from '../../../i18n/Rich';
-import { billsStepMsg, limitsStepMsg as m, onbMsg } from '../../../i18n/messages/onboarding';
+import { billsStepMsg, limitsStepMsg as m } from '../../../i18n/messages/onboarding';
+import { premiumMsg } from '../../../i18n/messages/premium';
 
 /** Passo 5 (opcional): limite por categoria (3 no plano grátis) e como fica o mês. */
 export const StepLimits: React.FC<StepProps> = ({ state, update, prefs, openPremium }) => {
   const t = useT();
+  const limitsPremium = () => openPremium({ msg: premiumMsg.reasonLimits, vars: { n: FREE_CATEGORY_LIMITS } });
   const max = Math.max(500, Math.round((state.income * 0.5) / 50) * 50);
   const full = state.limits.length >= FREE_CATEGORY_LIMITS;
   const { fixed, limits, leftover } = monthSummary(state);
@@ -97,7 +99,7 @@ export const StepLimits: React.FC<StepProps> = ({ state, update, prefs, openPrem
               <button
                 type="button"
                 className={`${o.card} ${o.lim} ${o.limOff} ${full ? o.locked : ''}`}
-                onClick={() => (full ? openPremium() : add(cat.id))}
+                onClick={() => (full ? limitsPremium() : add(cat.id))}
                 aria-label={full ? t(billsStepMsg.lockedItem, { name: cat.label }) : t(m.createFor, { name: cat.label })}
               >
                 <Emo emoji={cat.emoji} tone={cat.tone} dark={prefs.dark} />
@@ -125,8 +127,8 @@ export const StepLimits: React.FC<StepProps> = ({ state, update, prefs, openPrem
         <span>
           <Rich msg={m.free} vars={{ n: FREE_CATEGORY_LIMITS }} tags={{ b: (x) => <b>{x}</b> }} />
         </span>
-        <button type="button" className={o.pbtn} onClick={openPremium}>
-          {t(onbMsg.seePremium)}
+        <button type="button" className={o.pbtn} onClick={() => openPremium()}>
+          {t(premiumMsg.seePremium)}
         </button>
       </div>
 

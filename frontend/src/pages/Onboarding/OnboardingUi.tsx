@@ -1,10 +1,9 @@
-import React, { useEffect, useRef } from 'react';
-import { LuCheck, LuCrown, LuX } from 'react-icons/lu';
+import React from 'react';
+import { LuCheck } from 'react-icons/lu';
 import type { Prefs } from '../../types/prefs';
-import { FREE_CATEGORY_LIMITS, FREE_SUBSCRIPTIONS, PREMIUM_PRICE, TONES, type OnboardingState, type Tone } from './onboardingData';
+import { TONES, type OnboardingState, type Tone } from './onboardingData';
+import type { PremiumReason } from '../../components/premium/premiumContext';
 import o from './Onboarding.module.css';
-import { useT } from '../../i18n';
-import { onbMsg as m } from '../../i18n/messages/onboarding';
 
 /** O que cada passo recebe do OnboardingPage. */
 export interface StepProps {
@@ -12,7 +11,8 @@ export interface StepProps {
   update: (next: Partial<OnboardingState>) => void;
   prefs: Prefs;
   onPrefsChange: (next: Partial<Prefs>) => void;
-  openPremium: () => void;
+  /** Abre a janela do Premium (#23), com o motivo ("Você já tem 3 assinaturas…"). */
+  openPremium: (reason?: PremiumReason) => void;
   firstName: string;
 }
 
@@ -36,75 +36,3 @@ export const StepTitle: React.FC<{ children: React.ReactNode }> = ({ children })
     {children}
   </h2>
 );
-
-/** Janela "Conheça o Premium" (o pagamento ainda não existe no protótipo). */
-export const PremiumModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
-  const t = useT();
-  const closeRef = useRef<HTMLButtonElement>(null);
-  const [asked, setAsked] = React.useState(false);
-
-  useEffect(() => {
-    closeRef.current?.focus();
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
-
-  return (
-    <div className={o.modalBack} onClick={onClose}>
-      <div
-        className={o.modal}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="premium-title"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className={o.modalHead}>
-          <span className={o.crown} aria-hidden="true">
-            <LuCrown size={22} />
-          </span>
-          <h2 id="premium-title">Paggo Premium</h2>
-          <button type="button" className={o.iconBtn} style={{ marginLeft: 'auto' }} onClick={onClose} aria-label={t(m.close)}>
-            <LuX size={18} />
-          </button>
-        </div>
-        <p className={o.price}>
-          {PREMIUM_PRICE} <small>{t(m.perMonth)}</small>
-        </p>
-        <ul className={o.perks}>
-          <li>
-            <LuCheck size={16} strokeWidth={3} aria-hidden="true" />
-            {t(m.perkSubs, { n: FREE_SUBSCRIPTIONS })}
-          </li>
-          <li>
-            <LuCheck size={16} strokeWidth={3} aria-hidden="true" />
-            {t(m.perkLimits, { n: FREE_CATEGORY_LIMITS })}
-          </li>
-          <li>
-            <LuCheck size={16} strokeWidth={3} aria-hidden="true" />
-            {t(m.perkAi)}
-          </li>
-          <li>
-            <LuCheck size={16} strokeWidth={3} aria-hidden="true" />
-            {t(m.perkGoals)}
-          </li>
-        </ul>
-        {asked && (
-          <p className={o.note} role="status">
-            {t(m.premiumSoon)}
-          </p>
-        )}
-        <div className={o.modalBtns}>
-          <button type="button" className={o.back} onClick={onClose} ref={closeRef}>
-            {t(m.notNow)}
-          </button>
-          <button type="button" className={o.submit} onClick={() => setAsked(true)}>
-            {t(m.wantPremium)}
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-};

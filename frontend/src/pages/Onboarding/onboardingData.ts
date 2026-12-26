@@ -29,10 +29,10 @@ export { brlInt, monthName };
    Regras do plano grátis
    ========================================================= */
 
-import { FREE_CATEGORY_LIMITS, FREE_SUBSCRIPTIONS, PREMIUM_PRICE } from '../../data/plans';
+import { FREE_CATEGORY_LIMITS, FREE_SUBSCRIPTIONS } from '../../data/plans';
 import { categoryMsg } from '../../i18n/messages/categories';
 
-export { FREE_CATEGORY_LIMITS, FREE_SUBSCRIPTIONS, PREMIUM_PRICE };
+export { FREE_CATEGORY_LIMITS, FREE_SUBSCRIPTIONS };
 
 /* =========================================================
    Passos

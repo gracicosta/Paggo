@@ -9,6 +9,9 @@ import { GOAL_COLORS } from '../dashboardUtils';
 import styles from '../Dashboard.module.css';
 import { useT } from '../../../i18n';
 import { dashMsg as dm } from '../../../i18n/messages/dashboard';
+import { usePremium } from '../../../components/premium/premiumContext';
+import { premiumMsg } from '../../../i18n/messages/premium';
+import { FREE_GOALS } from '../../../data/plans';
 
 type Goal = ReturnType<typeof useGoals>['totals']['active'][number];
 
@@ -28,6 +31,7 @@ export function PiggyCard({
   onOpenGoals?: () => void;
 }) {
   const t = useT();
+  const openPremium = usePremium();
   return (
     <motion.article {...fade(7)} className={`${styles.card} ${styles.listCard}`}>
       <header className={styles.cardHead}>
@@ -57,7 +61,11 @@ export function PiggyCard({
         );
       })}
       {goals.length < 4 && (
-        <button type="button" className={`${styles.row} ${styles.rowButton} ${styles.newRow}`} onClick={onOpenGoals}>
+        <button
+          type="button"
+          className={`${styles.row} ${styles.rowButton} ${styles.newRow}`}
+          onClick={canCreateGoal ? onOpenGoals : () => openPremium({ msg: premiumMsg.reasonGoals, vars: { n: FREE_GOALS } })}
+        >
           <span className={`${styles.rowIcon} ${styles.toneSoft}`}>
             <LuPlus size={17} color="#7c3aed" />
           </span>
