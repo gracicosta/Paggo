@@ -1,12 +1,13 @@
 import React from 'react';
 import { LuCircleAlert, LuInfo } from 'react-icons/lu';
 import { Check, Emo, StepTitle, type StepProps } from '../OnboardingUi';
-import { INCOME_SOURCES, PAYDAYS, maskMoneyInt, parseMoney } from '../onboardingData';
+import { INCOME_SOURCES, PAYDAYS, maskMoneyInt } from '../onboardingData';
 import o from '../Onboarding.module.css';
+import { formatNumber } from '../../../utils/format';
 
 /** Passo 3 (obrigatório): renda do mês, de onde vem e o dia em que cai. */
 export const StepIncome: React.FC<StepProps & { showError: boolean }> = ({ state, update, prefs, showError }) => {
-  const text = state.income ? state.income.toLocaleString('pt-BR') : '';
+  const text = state.income ? formatNumber(state.income) : '';
   const bad = showError && state.income <= 0;
 
   const toggleSource = (id: string) =>
@@ -37,7 +38,7 @@ export const StepIncome: React.FC<StepProps & { showError: boolean }> = ({ state
           aria-label="Renda por mês, em reais"
           aria-invalid={bad}
           aria-describedby="onb-income-msg"
-          onChange={(e) => update({ income: parseMoney(maskMoneyInt(e.target.value).replace(/\./g, '')) })}
+          onChange={(e) => update({ income: Number(maskMoneyInt(e.target.value).replace(/\D/g, '')) || 0 })}
         />
         <span className={o.perMonth}>por mês</span>
       </label>

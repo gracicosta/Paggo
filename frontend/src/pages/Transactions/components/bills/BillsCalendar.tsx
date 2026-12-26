@@ -1,6 +1,6 @@
 import { LuBell } from 'react-icons/lu';
 import type { SubscriptionItem } from '../../../../types/auth';
-import { WEEKDAY_INITIALS } from '../../../../utils/dates';
+import { weekdayInitials } from '../../../../utils/dates';
 import { REMIND_DAYS, currentMonthKey, daysInMonth, type BillView } from '../../../../utils/billUtils';
 import txStyles from '../../Transactions.module.css';
 import styles from '../../Bills.module.css';
@@ -54,7 +54,7 @@ export function BillsCalendar({ monthKey, monthName, views, subscriptions }: Bil
           ))}
       </ul>
       <div className={styles.days} aria-hidden="true">
-        {WEEKDAY_INITIALS.map((w, i) => (
+        {weekdayInitials().map((w, i) => (
           <span key={i} className={styles.weekday}>
             {w}
           </span>

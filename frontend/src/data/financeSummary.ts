@@ -1,6 +1,6 @@
 import type { CategoryBudgetItem } from '../types/auth';
 import type { Transaction } from '../types/transactions';
-import { MONTHS_SHORT, monthKeys, parseIsoMonth, parseMonthLabel, toIsoMonth } from '../utils/dates';
+import { monthKeys, monthsShort, parseIsoMonth, parseMonthLabel, toIsoMonth } from '../utils/dates';
 
 export const sumAmounts = (list: Transaction[]) => list.reduce((s, t) => s + t.amount, 0);
 
@@ -52,7 +52,7 @@ export function monthSeries(transactions: Transaction[], endKey: string, count: 
     const list = transactions.filter((t) => t.date.startsWith(key));
     const receitas = sumAmounts(list.filter((t) => t.kind === 'receita'));
     const despesas = sumAmounts(list.filter((t) => t.kind === 'despesa'));
-    return { key, label: MONTHS_SHORT[parseIsoMonth(key).m], receitas, despesas, saldo: receitas - despesas };
+    return { key, label: monthsShort()[parseIsoMonth(key).m], receitas, despesas, saldo: receitas - despesas };
   });
 }
 

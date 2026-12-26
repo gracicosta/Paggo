@@ -16,6 +16,8 @@ import {
 } from 'react-icons/fa6';
 import { LuBanknote, LuBarcode, LuCreditCard, LuLandmark } from 'react-icons/lu';
 import type { PaymentMethod, TransactionKind } from '../types/transactions';
+import { tr } from '../i18n';
+import { categoryMsg, legacyBudgetMsg, paymentMsg } from '../i18n/messages/categories';
 
 export interface TransactionCategory {
   id: string;
@@ -26,33 +28,61 @@ export interface TransactionCategory {
   color: string;
 }
 
+/** Categoria com o nome no idioma atual (o nome é lido na hora: `c.label` acompanha a troca de idioma). */
+const category = (
+  id: keyof typeof categoryMsg,
+  kind: TransactionKind,
+  icon: IconType,
+  color: string,
+): TransactionCategory => ({
+  id,
+  get label() {
+    return tr(categoryMsg[id]);
+  },
+  kind,
+  icon,
+  color,
+});
+
 /**
  * As despesas usam os mesmos ids dos limites por categoria (DEFAULT_CATEGORIES),
  * para o gasto de cada transação contar no limite certo.
  */
 export const EXPENSE_CATEGORIES: TransactionCategory[] = [
-  { id: 'alimentacao', label: 'Alimentação', kind: 'despesa', icon: FaUtensils, color: '#f97316' },
-  { id: 'transporte', label: 'Transporte', kind: 'despesa', icon: FaCarSide, color: '#eab308' },
-  { id: 'casa', label: 'Casa', kind: 'despesa', icon: FaHouse, color: '#ef4444' },
-  { id: 'saude', label: 'Saúde', kind: 'despesa', icon: FaHeartPulse, color: '#ec4899' },
-  { id: 'lazer', label: 'Lazer', kind: 'despesa', icon: FaGamepad, color: '#8b5cf6' },
-  { id: 'educacao', label: 'Educação', kind: 'despesa', icon: FaGraduationCap, color: '#3b82f6' },
-  { id: 'despesasPessoais', label: 'Compras', kind: 'despesa', icon: FaUser, color: '#d946ef' },
-  { id: 'assinaturas', label: 'Assinaturas', kind: 'despesa', icon: FaTv, color: '#e11d48' },
-  { id: 'outros', label: 'Outros', kind: 'despesa', icon: FaBox, color: '#0f766e' },
+  category('alimentacao', 'despesa', FaUtensils, '#f97316'),
+  category('transporte', 'despesa', FaCarSide, '#eab308'),
+  category('casa', 'despesa', FaHouse, '#ef4444'),
+  category('saude', 'despesa', FaHeartPulse, '#ec4899'),
+  category('lazer', 'despesa', FaGamepad, '#8b5cf6'),
+  category('educacao', 'despesa', FaGraduationCap, '#3b82f6'),
+  category('despesasPessoais', 'despesa', FaUser, '#d946ef'),
+  category('assinaturas', 'despesa', FaTv, '#e11d48'),
+  category('outros', 'despesa', FaBox, '#0f766e'),
 ];
 
 export const INCOME_CATEGORIES: TransactionCategory[] = [
-  { id: 'salario', label: 'Salário', kind: 'receita', icon: FaBriefcase, color: '#10b981' },
-  { id: 'extra', label: 'Renda extra', kind: 'receita', icon: FaMoneyBillWave, color: '#14b8a6' },
-  { id: 'outrasEntradas', label: 'Outras entradas', kind: 'receita', icon: FaCoins, color: '#0ea5e9' },
+  category('salario', 'receita', FaBriefcase, '#10b981'),
+  category('extra', 'receita', FaMoneyBillWave, '#14b8a6'),
+  category('outrasEntradas', 'receita', FaCoins, '#0ea5e9'),
 ];
 
 export const ALL_CATEGORIES = [...EXPENSE_CATEGORIES, ...INCOME_CATEGORIES];
 
-const FALLBACK: TransactionCategory = { id: 'outros', label: 'Outros', kind: 'despesa', icon: FaBox, color: '#0f766e' };
+const FALLBACK: TransactionCategory = category('outros', 'despesa', FaBox, '#0f766e');
 
 export const categoryById = (id: string) => ALL_CATEGORIES.find((c) => c.id === id) ?? FALLBACK;
+
+/**
+ * Nome de um limite por categoria. O nome fica salvo no perfil (em português, desde o onboarding):
+ * se ainda é o nome padrão daquela categoria, mostra no idioma atual; se a pessoa mudou, mostra o dela.
+ */
+export function budgetName(id: string, savedName: string) {
+  const msg = categoryMsg[id as keyof typeof categoryMsg];
+  const legacy = legacyBudgetMsg[id as keyof typeof legacyBudgetMsg];
+  if (legacy && (savedName === legacy.pt || savedName === legacy.en)) return tr(legacy);
+  if (msg && (savedName === msg.pt || savedName === msg.en)) return tr(msg);
+  return savedName;
+}
 
 /** Posição da categoria na lista, usada para escolher a cor nas paletas de daltonismo. */
 export const categoryIndex = (id: string) =>
@@ -62,13 +92,22 @@ export const categoryIndex = (id: string) =>
   );
 
 /** Formas de pagamento, cada uma com ícone e cor para o menu "Como pagou?". */
+const method = (id: PaymentMethod & keyof typeof paymentMsg, icon: IconType, color: string) => ({
+  id,
+  get label() {
+    return tr(paymentMsg[id]);
+  },
+  icon,
+  color,
+});
+
 export const PAYMENT_METHODS: { id: PaymentMethod; label: string; icon: IconType; color: string }[] = [
-  { id: 'pix', label: 'Pix', icon: FaPix, color: '#14b8a6' },
-  { id: 'debito', label: 'Cartão de débito', icon: LuCreditCard, color: '#3b82f6' },
-  { id: 'credito', label: 'Cartão de crédito', icon: LuCreditCard, color: '#8b5cf6' },
-  { id: 'dinheiro', label: 'Dinheiro', icon: LuBanknote, color: '#16a34a' },
-  { id: 'boleto', label: 'Boleto', icon: LuBarcode, color: '#f97316' },
-  { id: 'deposito', label: 'Depósito', icon: LuLandmark, color: '#0ea5e9' },
+  method('pix', FaPix, '#14b8a6'),
+  method('debito', LuCreditCard, '#3b82f6'),
+  method('credito', LuCreditCard, '#8b5cf6'),
+  method('dinheiro', LuBanknote, '#16a34a'),
+  method('boleto', LuBarcode, '#f97316'),
+  method('deposito', LuLandmark, '#0ea5e9'),
 ];
 
 export const methodLabel = (id: PaymentMethod) => PAYMENT_METHODS.find((m) => m.id === id)?.label ?? id;

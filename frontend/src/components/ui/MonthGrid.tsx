@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { LuChevronLeft, LuChevronRight } from 'react-icons/lu';
-import { MONTHS_LOWER } from '../../utils/dates';
+import { monthYear } from '../../utils/dates';
 
 /** Um mês: ano e mês de 0 (janeiro) a 11 (dezembro). */
 export interface MonthYear {
@@ -127,7 +127,7 @@ export function MonthGrid({
               className={`${classes.month} ${on ? classes.on : ''} ${isNow && classes.now ? classes.now : ''}`}
               disabled={disabled(year, m)}
               aria-pressed={on}
-              aria-label={`${MONTHS_LOWER[m]} de ${year}`}
+              aria-label={monthYear(m, year)}
               onKeyDown={(e) => moveFocus(e, m)}
               onClick={() => onPick(year, m)}
             >

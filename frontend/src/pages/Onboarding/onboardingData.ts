@@ -6,7 +6,7 @@ import type {
   SubscriptionItem,
   UserFinancialProfile,
 } from '../../types/auth';
-import { brl as brlDigits, brlInt } from '../../utils/format';
+import { brl as brlDigits, brlInt, formatNumber, reaisToCents } from '../../utils/format';
 import { MONTH_NAMES, monthName, toIsoDate, toIsoMonth } from '../../utils/dates';
 import { GOAL_TYPES, type GoalTypeInfo } from '../../data/goalTypes';
 import { deadlineIn } from '../../data/goalSummary';
@@ -221,17 +221,15 @@ export function brl(value: number, compact = false) {
   return brlDigits(value, digits);
 }
 
-/** "3.200" → 3200 ; "39,90" → 39.9 */
+/** "3.200" → 3200 ; "39,90" → 39.9 (em inglês: "3,200" → 3200 ; "39.90" → 39.9) */
 export function parseMoney(text: string): number {
-  const clean = text.replace(/[^\d,]/g, '').replace(',', '.');
-  const n = Number.parseFloat(clean);
-  return Number.isFinite(n) ? n : 0;
+  return reaisToCents(text) / 100;
 }
 
 /** Mostra o valor no campo enquanto a pessoa digita: 3200 → "3.200" */
 export function maskMoneyInt(text: string): string {
   const digits = text.replace(/\D/g, '').replace(/^0+(?=\d)/, '').slice(0, 9);
-  return digits ? Number(digits).toLocaleString('pt-BR') : '';
+  return digits ? formatNumber(Number(digits)) : '';
 }
 
 /** Mês atual por extenso, com inicial maiúscula ("Novembro"). */

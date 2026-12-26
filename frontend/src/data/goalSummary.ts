@@ -1,6 +1,6 @@
 import type { GoalMove, PiggyBankItemModel } from '../types/auth';
 import { goalTypeById, goalTypeOf, type GoalTypeInfo } from './goalTypes';
-import { MONTHS_LOWER, MONTHS_SHORT_LOWER, parseIsoMonth, toIsoDate, toIsoMonth } from '../utils/dates';
+import { monthsLower, monthsShortLower, parseIsoMonth, toIsoDate, toIsoMonth } from '../utils/dates';
 
 /**
  * Contas das metas (cofrinhos): quanto falta, quanto guardar por mês, se está no ritmo e o histórico.
@@ -76,11 +76,11 @@ export function deadlineIn(months: number, today = new Date()) {
 /** "dez/2027" */
 export function shortMonth(key: string) {
   const { y, m } = parseIsoMonth(key);
-  return `${MONTHS_SHORT_LOWER[m]}/${y}`;
+  return `${monthsShortLower()[m]}/${y}`;
 }
 
 /** "outubro" */
-export const monthNameOf = (key: string) => MONTHS_LOWER[parseIsoMonth(key).m];
+export const monthNameOf = (key: string) => monthsLower()[parseIsoMonth(key).m];
 
 const sumIn = (moves: GoalMove[], key: string, onlyDeposits = false) =>
   moves
@@ -110,7 +110,7 @@ export function buildGoalView(goal: PiggyBankItemModel, monthKey: string, today 
     const amount = sumIn(moves, key, true);
     return {
       key,
-      label: MONTHS_SHORT_LOWER[parseIsoMonth(key).m],
+      label: monthsShortLower()[parseIsoMonth(key).m],
       amount,
       missed: amount === 0 && key >= createdKey && key < nowKey && (!goal.completedAt || key <= monthKeyOf(goal.completedAt)),
     };

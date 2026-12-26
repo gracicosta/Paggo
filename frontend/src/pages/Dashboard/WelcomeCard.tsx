@@ -9,7 +9,7 @@ import { DEMO_USER_ID } from '../../constants/demo';
 import { isDemoSession } from '../../services/apiClient';
 import { STORAGE_KEYS, readJson, writeJson } from '../../services/storage';
 import { brl } from '../../utils/format';
-import { MONTHS_LOWER, monthLabel, toIsoDate } from '../../utils/dates';
+import { monthLabel, monthsLower, toIsoDate } from '../../utils/dates';
 import { fade } from '../../components/animations/fade';
 import styles from './Dashboard.module.css';
 import w from './WelcomeCard.module.css';
@@ -74,7 +74,7 @@ export function WelcomeCard({
   const firstMonth = !transactions.some((t) => t.date < `${monthKey}-01`);
   if (!firstMonth || saved.hiddenMonth === monthKey) return null;
 
-  const monthLower = MONTHS_LOWER[now.getMonth()];
+  const monthLower = monthsLower()[now.getMonth()];
   const salary = user.profile.salary;
   const payday = user.profile.onboarding?.payday ?? null;
 

@@ -10,6 +10,7 @@ import {
   suggestedLimit,
 } from '../onboardingData';
 import o from '../Onboarding.module.css';
+import { formatNumber } from '../../../utils/format';
 
 /** Passo 5 (opcional): limite por categoria (3 no plano grátis) e como fica o mês. */
 export const StepLimits: React.FC<StepProps> = ({ state, update, prefs, openPremium }) => {
@@ -59,9 +60,9 @@ export const StepLimits: React.FC<StepProps> = ({ state, update, prefs, openPrem
                       inputMode="numeric"
                       // Toque seleciona o valor sugerido: digitar troca o número em vez de juntar com ele
                       onFocus={(e) => e.currentTarget.select()}
-                      value={limit.value ? limit.value.toLocaleString('pt-BR') : ''}
+                      value={limit.value ? formatNumber(limit.value) : ''}
                       placeholder="0"
-                      style={{ '--len': Math.max(1, limit.value.toLocaleString('pt-BR').length) } as React.CSSProperties}
+                      style={{ '--len': Math.max(1, formatNumber(limit.value).length) } as React.CSSProperties}
                       aria-label={`Limite de ${cat.label} por mês, em reais`}
                       onChange={(e) => setValue(cat.id, Number(e.target.value.replace(/\D/g, '').slice(0, 6)) || 0)}
                     />

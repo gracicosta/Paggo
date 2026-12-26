@@ -1,19 +1,23 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { LuCalendar, LuChevronLeft, LuChevronRight } from 'react-icons/lu';
 import { useDismiss } from '../../hooks/useDismiss';
-import { MONTHS_LOWER, WEEKDAYS_LONG, WEEKDAY_INITIALS, addDays, addMonths, fromIsoDate, toIsoDate } from '../../utils/dates';
+import { addDays, addMonths, fromIsoDate, fullDate, monthYear, monthsShort, toIsoDate, weekdayInitials } from '../../utils/dates';
+import { getLang, tr, useT } from '../../i18n';
+import { datesMsg } from '../../i18n/messages/dates';
 import styles from './Pickers.module.css';
 
 /** Altura aproximada do cartão aberto, para decidir se abre para cima. */
 const POP_HEIGHT = 380;
 
-/** "Hoje, 27/11", "Ontem, 26/11" ou "25/11/2026" */
+/** "Hoje, 27/11", "Ontem, 26/11" ou "25/11/2026" · em inglês "Today, Nov 27" ou "Nov 25, 2026" (sem 11/25, que confunde) */
 function shortLabel(iso: string) {
   const today = toIsoDate(new Date());
   const [y, m, d] = iso.split('-');
-  if (iso === today) return `Hoje, ${d}/${m}`;
-  if (iso === toIsoDate(addDays(new Date(), -1))) return `Ontem, ${d}/${m}`;
-  return `${d}/${m}/${y}`;
+  const en = getLang() === 'en';
+  const dm = en ? `${monthsShort()[Number(m) - 1]} ${Number(d)}` : `${d}/${m}`;
+  if (iso === today) return `${tr(datesMsg.today)}, ${dm}`;
+  if (iso === toIsoDate(addDays(new Date(), -1))) return `${tr(datesMsg.yesterday)}, ${dm}`;
+  return en ? `${dm}, ${y}` : `${d}/${m}/${y}`;
 }
 
 /**
@@ -26,13 +30,14 @@ export function DatePicker({
   value,
   max,
   onChange,
-  label = 'Data',
+  label,
 }: {
   value: string;
   max: string;
   onChange: (iso: string) => void;
   label?: string;
 }) {
+  const t = useT();
   const triggerRef = useRef<HTMLButtonElement>(null);
   const popRef = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
@@ -113,7 +118,7 @@ export function DatePicker({
         className={`${styles.dpTrigger} ${open ? styles.dpTriggerOpen : ''}`}
         aria-haspopup="dialog"
         aria-expanded={open}
-        aria-label={`${label}: ${shortLabel(value)}. Mudar data`}
+        aria-label={t(datesMsg.changeDate, { label: label ?? t(datesMsg.date), date: shortLabel(value) })}
         onClick={toggle}
       >
         <LuCalendar size={16} aria-hidden="true" />
@@ -126,7 +131,7 @@ export function DatePicker({
           className={`${styles.dp} ${pos.bottom !== undefined ? styles.dpUp : ''}`}
           style={{ left: pos.left, top: pos.top, bottom: pos.bottom }}
           role="dialog"
-          aria-label="Escolher data"
+          aria-label={t(datesMsg.chooseDate)}
           onKeyDown={(e) => {
             if (e.key === 'Escape') {
               // Fecha só o calendário, não a janela de transação
@@ -141,26 +146,26 @@ export function DatePicker({
               type="button"
               className={styles.dpNav}
               onClick={() => setFocusDay(addMonths(focusDay, -1))}
-              aria-label="Mês anterior"
+              aria-label={t(datesMsg.prevMonth)}
             >
               <LuChevronLeft size={18} />
             </button>
             <strong aria-live="polite">
-              {MONTHS_LOWER[viewM]} de {viewY}
+              {monthYear(viewM, viewY)}
             </strong>
             <button
               type="button"
               className={styles.dpNav}
               onClick={() => setFocusDay(clampMax(addMonths(focusDay, 1)))}
               disabled={!canNext}
-              aria-label="Próximo mês"
+              aria-label={t(datesMsg.nextMonth)}
             >
               <LuChevronRight size={18} />
             </button>
           </div>
 
-          <div className={styles.dpGrid} role="grid" aria-label={`${MONTHS_LOWER[viewM]} de ${viewY}`}>
-            {WEEKDAY_INITIALS.map((w, i) => (
+          <div className={styles.dpGrid} role="grid" aria-label={monthYear(viewM, viewY)}>
+            {weekdayInitials().map((w, i) => (
               <span key={i} className={styles.dpWeek} aria-hidden="true">
                 {w}
               </span>
@@ -179,7 +184,7 @@ export function DatePicker({
                   tabIndex={focused ? 0 : -1}
                   disabled={future}
                   aria-pressed={selected}
-                  aria-label={`${WEEKDAYS_LONG[d.getDay()]}, ${d.getDate()} de ${MONTHS_LOWER[d.getMonth()]} de ${d.getFullYear()}${iso === todayIso ? ' (hoje)' : ''}`}
+                  aria-label={`${fullDate(d)}${iso === todayIso ? t(datesMsg.todaySuffix) : ''}`}
                   className={[
                     styles.dpDay,
                     outside ? styles.dpOutside : '',
@@ -197,13 +202,13 @@ export function DatePicker({
 
           <div className={styles.dpFoot}>
             <button type="button" className={styles.dpLink} onClick={() => choose(addDays(new Date(), -1))}>
-              Ontem
+              {t(datesMsg.yesterday)}
             </button>
             <button type="button" className={styles.dpLink} onClick={() => choose(new Date())}>
-              Hoje
+              {t(datesMsg.today)}
             </button>
             <button type="button" className={`${styles.dpLink} ${styles.dpLinkMuted}`} onClick={() => close()}>
-              Fechar
+              {t(datesMsg.close)}
             </button>
           </div>
         </div>
