@@ -27,10 +27,6 @@ export const settingsMsg = {
   colors: { pt: 'Cores dos gráficos', en: 'Chart colors' },
   colorsText: { pt: 'Para quem tem dificuldade de ver algumas cores.', en: 'For people who have trouble seeing some colors.' },
   language: { pt: 'Idioma', en: 'Language' },
-  languageText: {
-    pt: 'O inglês ainda está chegando, tela por tela.',
-    en: 'English is still arriving, screen by screen.',
-  },
 
   // Meu dinheiro
   money: { pt: 'Meu dinheiro', en: 'My money' },

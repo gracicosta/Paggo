@@ -2,7 +2,7 @@ import { useCallback, useSyncExternalStore } from 'react';
 import { loadSavedLang, saveLang } from '../services/langService';
 
 /**
- * Tradução do Paggo (#17): português (padrão) e inglês.
+ * Tradução do Paggo (#17): português e inglês. Abre no idioma do navegador; sem ele, em português.
  *
  * Cada texto é um objeto com as duas línguas lado a lado, e o TypeScript não deixa faltar nenhuma:
  *
@@ -41,11 +41,27 @@ export type MsgVars = Record<string, string | number>;
 
 const isLang = (value: unknown): value is Lang => LANGUAGES.some((l) => l.id === value);
 
-// Por enquanto o padrão é sempre português: o app ainda está sendo traduzido por partes.
-// Quando todas as telas estiverem em inglês, dá para seguir o idioma do navegador aqui.
+/**
+ * Idioma do navegador, na ordem de preferência da pessoa: o primeiro que for português
+ * ou inglês ("pt-BR", "pt-PT", "en-US"…) vale. Qualquer outro idioma abre em português.
+ */
+export function browserLang(languages: readonly string[] = browserLanguages()): Lang {
+  for (const tag of languages) {
+    const base = tag.toLowerCase().split(/[-_]/)[0];
+    if (isLang(base)) return base;
+  }
+  return 'pt';
+}
+
+function browserLanguages(): readonly string[] {
+  if (typeof navigator === 'undefined') return [];
+  return navigator.languages?.length ? navigator.languages : [navigator.language].filter(Boolean);
+}
+
+// A escolha da pessoa (Configurações ou rodapé) vale mais; sem escolha, segue o navegador.
 let current: Lang = (() => {
   const saved = loadSavedLang();
-  return isLang(saved) ? saved : 'pt';
+  return isLang(saved) ? saved : browserLang();
 })();
 
 const listeners = new Set<() => void>();

@@ -200,7 +200,7 @@ export function SettingsPage({ dark, onToggleTheme }: { dark: boolean; onToggleT
             </div>
           </div>
 
-          <Row label={t(m.language)} text={lang === 'en' ? t(m.languageText) : undefined} labelId="cfg-idioma">
+          <Row label={t(m.language)} labelId="cfg-idioma">
             <SelectMenu
               label={t(m.language)}
               hideLabel

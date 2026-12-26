@@ -15,6 +15,7 @@ import { useAuth } from '../../../context/AuthContext';
 import styles from './HomeLayout.module.css';
 import { useT } from '../../../i18n';
 import { syncMsg } from '../../../i18n/messages/assistant';
+import { commonMsg } from '../../../i18n/messages/common';
 
 // Cada tela interna vem num arquivo próprio: os gráficos (Recharts) só baixam com o Início (#37)
 const loadDashboard = () => import('../../../pages/Dashboard/Dashboard');
@@ -123,7 +124,7 @@ export function HomeLayout() {
         <Suspense
           fallback={
             <div className={styles.pageLoading} role="status">
-              <span className="sr-only">Carregando...</span>
+              <span className="sr-only">{t(commonMsg.loadingPage)}</span>
             </div>
           }
         >
