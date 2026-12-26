@@ -6,6 +6,7 @@ import styles from '../Transactions.module.css';
 import { Button } from '../../../components/ui/Button';
 import { useT } from '../../../i18n';
 import { txCommonMsg as tc, txMsg as tm } from '../../../i18n/messages/transactions';
+import { txDescription } from '../transactionUtils';
 
 export interface DeleteConfirmProps {
   transaction: Transaction;
@@ -20,7 +21,7 @@ export function DeleteConfirm({ transaction: tx, onConfirm, onCancel }: DeleteCo
     <Modal title={t(tm.deleteTitle)} role="alertdialog" size="sm" onClose={onCancel}>
       <div className={styles.confirm}>
         <div className={styles.confirmItem}>
-          <b>{tx.description}</b>
+          <b>{txDescription(tx.description)}</b>
           <span className={tx.kind === 'receita' ? styles.amountIn : ''}>
             {tx.kind === 'receita' ? '+' : '−'} {brl(tx.amount)}
           </span>

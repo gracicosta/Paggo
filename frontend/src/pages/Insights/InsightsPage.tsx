@@ -13,7 +13,7 @@ import { useFinance, useMonthFinance } from '../../context/FinanceContext';
 import { useTransactions } from '../../context/TransactionsContext';
 import { useFontStep } from '../../hooks/useFontStep';
 import { apiRequest, readAuthToken } from '../../services/apiClient';
-import { EXPENSE_CATEGORIES } from '../../data/transactionCategories';
+import { budgetName, EXPENSE_CATEGORIES } from '../../data/transactionCategories';
 import { CHART_MONTHS, userPlan } from '../../data/plans';
 import { fade } from '../../components/animations/fade';
 import { brl, brlInt } from '../../utils/format';
@@ -22,6 +22,10 @@ import { LeftoverChart } from './components/LeftoverChart';
 import { MonthCompare } from './components/MonthCompare';
 import { TopSpending } from './components/TopSpending';
 import styles from './Insights.module.css';
+import { tr, useLang, useT, type Msg } from '../../i18n';
+import { Rich } from '../../i18n/Rich';
+import { insightsMsg as im } from '../../i18n/messages/goals';
+import { txCommonMsg as tc } from '../../i18n/messages/transactions';
 
 interface Props {
   month: string;
@@ -30,11 +34,13 @@ interface Props {
 type NewsItem = { kind: 'noticia' | 'dica'; title: string; url?: string };
 
 /** Dicas mostradas quando não há internet ou a API de notícias não responde. */
-const LOCAL_TIPS: NewsItem[] = [
-  { kind: 'dica', title: 'Guarde um pouco logo que o salário cair. O que sobra no fim do mês costuma ser menos.' },
-  { kind: 'dica', title: 'Revise suas assinaturas: cancele o que você não usou no último mês.' },
-  { kind: 'dica', title: 'Antes de uma compra grande, espere um dia. Se ainda fizer sentido amanhã, compre.' },
-];
+const localTip = (msg: Msg): NewsItem => ({
+  kind: 'dica',
+  get title() {
+    return tr(msg);
+  },
+});
+const LOCAL_TIPS: NewsItem[] = [localTip(im.tip1), localTip(im.tip2), localTip(im.tip3)];
 
 const fadeIn = (i: number) => fade(i, 0.3);
 
@@ -44,6 +50,7 @@ const fadeIn = (i: number) => fade(i, 0.3);
  * a semana comparada com a anterior e três dicas.
  */
 export function InsightsPage({ month }: Props) {
+  const t = useT();
   const { subscriptions } = useFinance();
   const { transactions } = useTransactions();
   const { user } = useAuth();
@@ -51,6 +58,7 @@ export function InsightsPage({ month }: Props) {
   const summary = useMonthFinance(month, Math.min(6, CHART_MONTHS[userPlan(user)]));
   const font = useFontStep();
   const monthName = summary.keys.name;
+  const lang = useLang();
 
   // Resumo semanal: últimos 7 dias vs. os 7 anteriores (pelas datas das transações)
   const week = useMemo(() => {
@@ -116,39 +124,41 @@ export function InsightsPage({ month }: Props) {
   const savedPct = Math.round(summary.savingsRate * 100);
   const lessThanBefore = week.out7 <= week.outPrev;
   const weekDiff = Math.abs(week.out7 - week.outPrev);
-  const tips = (news?.items ?? []).slice(0, 3);
+  // O servidor manda dicas e notícias em português; em inglês ficam as dicas do próprio app
+  const showNews = news !== null && news.source !== 'local' && lang === 'pt';
+  const tips = (news === null ? [] : lang === 'pt' ? news.items : LOCAL_TIPS).slice(0, 3);
   const nothingToWorry = alerts.length === 0 && overpricedSubs.length === 0;
 
   return (
     <main className={styles.page} style={{ fontSize: `${font.fontSizePx}px` }}>
       <motion.header {...fadeIn(0)} className={styles.head}>
-        <h1 className={styles.title}>Seu mês em resumo</h1>
-        <p className={styles.subtitle}>O que o Paggo percebeu sobre o seu dinheiro em {monthName}.</p>
+        <h1 className={styles.title}>{t(im.title)}</h1>
+        <p className={styles.subtitle}>{t(im.subtitle, { month: monthName })}</p>
       </motion.header>
 
       {/* ---------- Resumo do mês ---------- */}
-      <motion.section {...fadeIn(1)} className={styles.hero} aria-label="Resumo do mês">
+      <motion.section {...fadeIn(1)} className={styles.hero} aria-label={t(im.summary)}>
         <div className={styles.heroMain}>
-          <p className={styles.heroLabel}>{positive ? `Sobrou em ${monthName}` : `Faltou em ${monthName}`}</p>
+          <p className={styles.heroLabel}>{t(positive ? im.leftIn : im.shortIn, { month: monthName })}</p>
           <p className={styles.heroValue}>{brl(Math.abs(summary.balance))}</p>
           <div className={styles.heroRow}>
             <div>
-              <span>Entrou</span>
+              <span>{t(im.income)}</span>
               <b>{brl(summary.totalIn)}</b>
             </div>
             <div>
-              <span>Saiu</span>
+              <span>{t(im.expense)}</span>
               <b>{brl(summary.totalOut)}</b>
             </div>
           </div>
           <p className={styles.heroTip}>
             {!positive
-              ? 'Você gastou mais do que recebeu. Veja abaixo onde dá para segurar.'
+              ? t(im.overspent)
               : savedPct >= SAVINGS_TARGET * 100
-                ? `Muito bem! Você guardou ${savedPct}% do que entrou.`
+                ? t(im.great, { pct: savedPct })
                 : savedPct > 0
-                  ? `Você guardou ${savedPct}% do que entrou. A meta é chegar a ${Math.round(SAVINGS_TARGET * 100)}%.`
-                  : 'Tente guardar um pouco no próximo mês, mesmo que pouco.'}
+                  ? t(im.savedSome, { pct: savedPct, target: Math.round(SAVINGS_TARGET * 100) })
+                  : t(im.tryNext)}
           </p>
         </div>
         <LeftoverChart series={summary.series} />
@@ -157,7 +167,7 @@ export function InsightsPage({ month }: Props) {
       {/* ---------- O que merece atenção ---------- */}
       <motion.section {...fadeIn(2)} aria-labelledby="ins-attention">
         <h2 id="ins-attention" className={styles.sectionTitle}>
-          O que merece atenção
+          {t(im.attention)}
         </h2>
 
         {nothingToWorry ? (
@@ -166,7 +176,7 @@ export function InsightsPage({ month }: Props) {
               <LuCircleCheck size={26} />
             </span>
             <p>
-              <b>Tudo tranquilo!</b> Nenhum gasto passou do limite e suas assinaturas estão no preço certo.
+              <Rich msg={im.calm} tags={{ b: (x) => <b>{x}</b> }} />
             </p>
           </div>
         ) : (
@@ -182,15 +192,16 @@ export function InsightsPage({ month }: Props) {
                     <Icon size={22} />
                   </span>
                   <div className={styles.alertBody}>
-                    <h3>{b.name}</h3>
+                    <h3>{budgetName(b.id, b.name)}</h3>
                     <p>
                       {over ? (
                         <>
-                          <span aria-hidden="true">! </span>Passou do limite em <b>{brl(b.spent - b.limit)}</b>
+                          <span aria-hidden="true">! </span>
+                          <Rich msg={im.overLimit} vars={{ value: brl(b.spent - b.limit) }} tags={{ b: (x) => <b>{x}</b> }} />
                         </>
                       ) : (
                         <>
-                          Já usou <b>{pct}%</b>. Sobram {brl(Math.max(0, b.limit - b.spent))}
+                          <Rich msg={im.usedPct} vars={{ pct, value: brl(Math.max(0, b.limit - b.spent)) }} tags={{ b: (x) => <b>{x}</b> }} />
                         </>
                       )}
                     </p>
@@ -198,7 +209,7 @@ export function InsightsPage({ month }: Props) {
                       <span style={{ width: `${Math.min(100, pct)}%` }} />
                     </div>
                     <small>
-                      {brlInt(b.spent)} de {brlInt(b.limit)}
+                      {t(im.spentOf, { spent: brlInt(b.spent), limit: brlInt(b.limit) })}
                     </small>
                   </div>
                 </article>
@@ -212,7 +223,11 @@ export function InsightsPage({ month }: Props) {
                 <div className={styles.alertBody}>
                   <h3>{sub.name}</h3>
                   <p>
-                    Você paga {brl(sub.price)}. Existe plano por {brl(cheapest)}: economia de <b>{brl(sub.price - cheapest)} por mês</b>.
+                    <Rich
+                      msg={im.cheaperSub}
+                      vars={{ price: brl(sub.price), cheapest: brl(cheapest), saves: brl(sub.price - cheapest) }}
+                      tags={{ b: (x) => <b>{x}</b> }}
+                    />
                   </p>
                 </div>
               </article>
@@ -243,17 +258,13 @@ export function InsightsPage({ month }: Props) {
           </span>
           <div>
             <h2 id="ins-week" className={styles.weekTitle}>
-              Nos últimos 7 dias você gastou {brl(week.out7)}
+              {t(im.week, { value: brl(week.out7) })}
             </h2>
             <p className={styles.muted}>
               {lessThanBefore ? (
-                <>
-                  <b className={styles.okText}>{brl(weekDiff)} a menos</b> que na semana anterior. Continue assim!
-                </>
+                <Rich msg={im.weekLess} vars={{ value: brl(weekDiff) }} tags={{ ok: (x) => <b className={styles.okText}>{x}</b> }} />
               ) : (
-                <>
-                  <b className={styles.warnText}>{brl(weekDiff)} a mais</b> que na semana anterior.
-                </>
+                <Rich msg={im.weekMore} vars={{ value: brl(weekDiff) }} tags={{ warn: (x) => <b className={styles.warnText}>{x}</b> }} />
               )}
             </p>
           </div>
@@ -263,10 +274,10 @@ export function InsightsPage({ month }: Props) {
       {/* ---------- Dicas ---------- */}
       <motion.section {...fadeIn(5)} aria-labelledby="ins-tips">
         <h2 id="ins-tips" className={styles.sectionTitle}>
-          {news && news.source !== 'local' ? 'Notícias de economia' : 'Dicas para economizar'}
+          {t(showNews ? im.news : im.tips)}
         </h2>
         {news === null ? (
-          <div className={styles.skeleton} aria-busy="true" aria-label="Carregando dicas">
+          <div className={styles.skeleton} aria-busy="true" aria-label={t(im.loadingTips)}>
             <i />
             <i />
             <i />
@@ -284,7 +295,7 @@ export function InsightsPage({ month }: Props) {
                     <>
                       {' '}
                       <a href={item.url} target="_blank" rel="noopener noreferrer">
-                        Ler mais
+                        {t(im.readMore)}
                       </a>
                     </>
                   )}
@@ -295,12 +306,12 @@ export function InsightsPage({ month }: Props) {
         )}
       </motion.section>
 
-      <div className={styles.a11y} role="group" aria-label="Tamanho da letra">
-        Tamanho da letra:
-        <button type="button" onClick={() => font.changeFont(-1)} disabled={!font.canDecrease} aria-label="Diminuir letra">
+      <div className={styles.a11y} role="group" aria-label={t(tc.fontSize)}>
+        {t(tc.fontSizeColon)}
+        <button type="button" onClick={() => font.changeFont(-1)} disabled={!font.canDecrease} aria-label={t(tc.fontDown)}>
           A−
         </button>
-        <button type="button" onClick={() => font.changeFont(1)} disabled={!font.canIncrease} aria-label="Aumentar letra">
+        <button type="button" onClick={() => font.changeFont(1)} disabled={!font.canIncrease} aria-label={t(tc.fontUp)}>
           A+
         </button>
       </div>

@@ -8,6 +8,7 @@ import type { Transaction } from '../../types/transactions';
 import type { CategoryBudgetItem, FixedBillItem } from '../../types/auth';
 import { buildLimitRows, type LimitRowData } from './limitUtils';
 import { txMsg } from '../../i18n/messages/transactions';
+import { goalsMsg } from '../../i18n/messages/goals';
 
 /** Cor da categoria: a própria na paleta padrão, ou a da paleta de daltonismo escolhida. */
 export const catColor = (id: string, palette: PaletteId, dark: boolean) =>
@@ -22,6 +23,18 @@ export function dayLabel(iso: string) {
   if (iso === toIsoDate(today)) return `${tr(datesMsg.today)} · ${rest}`;
   if (iso === toIsoDate(addDays(today, -1))) return `${tr(datesMsg.yesterday)} · ${rest}`;
   return `${weekdays()[date.getDay()]} · ${rest}`;
+}
+
+/**
+ * Nome da transação na tela. As do cofrinho ficam salvas como "Cofrinho: Viagem" (o servidor
+ * depende desse começo para somar as metas); em inglês só o que aparece muda.
+ */
+export function txDescription(description: string) {
+  const withdraw = 'Resgate do cofrinho: ';
+  const deposit = 'Cofrinho: ';
+  if (description.startsWith(withdraw)) return tr(goalsMsg.piggyWithdraw, { name: description.slice(withdraw.length) });
+  if (description.startsWith(deposit)) return tr(goalsMsg.piggyDeposit, { name: description.slice(deposit.length) });
+  return description;
 }
 
 export const signed = (t: Transaction) => (t.kind === 'receita' ? t.amount : -t.amount);

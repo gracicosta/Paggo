@@ -10,14 +10,17 @@ import txStyles from '../../Transactions/Transactions.module.css';
 import limStyles from '../../Transactions/Limits.module.css';
 import styles from '../Goals.module.css';
 import { Button } from '../../../components/ui/Button';
+import { useT } from '../../../i18n';
+import { goalsMsg as gm } from '../../../i18n/messages/goals';
+import { txCommonMsg as tc } from '../../../i18n/messages/transactions';
 
 /** Prazos rápidos, em meses. */
 const MONTH_OPTIONS = [
-  { months: 6, label: '6 meses' },
-  { months: 12, label: '1 ano' },
-  { months: 18, label: '18 meses' },
-  { months: 24, label: '2 anos' },
-  { months: 36, label: '3 anos' },
+  { months: 6, label: gm.months6 },
+  { months: 12, label: gm.year1 },
+  { months: 18, label: gm.months18 },
+  { months: 24, label: gm.years2 },
+  { months: 36, label: gm.years3 },
 ];
 
 export interface NewGoalFormProps {
@@ -29,6 +32,7 @@ export interface NewGoalFormProps {
 
 /** Criar meta em 3 passos: o quê, quanto e até quando. Mostra quanto guardar por mês antes de salvar. */
 export function NewGoalForm({ initialType = 'viagem', onSave, onCancel }: NewGoalFormProps) {
+  const t = useT();
   const uid = useId();
   const first = goalTypeById(initialType) ?? GOAL_TYPES[0];
   const [typeId, setTypeId] = useState(first.id);
@@ -38,18 +42,18 @@ export function NewGoalForm({ initialType = 'viagem', onSave, onCancel }: NewGoa
   const [tried, setTried] = useState(false);
 
   const amount = cents / 100;
-  const titleError = tried && !title.trim() ? 'Dê um nome para a meta.' : '';
-  const amountError = tried && cents <= 0 ? 'Digite quanto você quer juntar.' : '';
+  const titleError = tried && !title.trim() ? t(gm.nameError) : '';
+  const amountError = tried && cents <= 0 ? t(gm.goalAmountError) : '';
 
   const pickType = (id: string) => {
-    const t = goalTypeById(id);
-    if (!t) return;
+    const type = goalTypeById(id);
+    if (!type) return;
     // Troca o nome e o valor sugeridos só se a pessoa ainda não mudou o nome
     const untouched = !title.trim() || GOAL_TYPES.some((g) => g.label === title);
     setTypeId(id);
     if (untouched) {
-      setTitle(id === 'outra' ? '' : t.label);
-      setCents(t.amount * 100);
+      setTitle(id === 'outra' ? '' : type.label);
+      setCents(type.amount * 100);
     }
   };
 
@@ -62,16 +66,16 @@ export function NewGoalForm({ initialType = 'viagem', onSave, onCancel }: NewGoa
 
   return (
     <form className={txStyles.form} onSubmit={submit} noValidate>
-      <p className={txStyles.label}>1 · O que você quer conquistar?</p>
-      <NewGoalPicker selected={typeId} types={GOAL_TYPES.map((t) => t.id)} onPick={pickType} />
+      <p className={txStyles.label}>{t(gm.what)}</p>
+      <NewGoalPicker selected={typeId} types={GOAL_TYPES.map((g) => g.id)} onPick={pickType} />
 
       <label className={`${txStyles.metaField} ${styles.nameField} ${titleError ? styles.fieldBad : ''}`} htmlFor={`${uid}-title`}>
-        Nome
+        {t(gm.name)}
         <input
           id={`${uid}-title`}
           value={title}
           maxLength={40}
-          placeholder="Ex.: Viagem para Salvador"
+          placeholder={t(gm.namePlaceholder)}
           aria-invalid={!!titleError}
           aria-describedby={titleError ? `${uid}-title-err` : undefined}
           onChange={(e) => setTitle(e.target.value)}
@@ -85,7 +89,7 @@ export function NewGoalForm({ initialType = 'viagem', onSave, onCancel }: NewGoa
 
       <AmountField
         id={`${uid}-amount`}
-        label="2 · Quanto você quer juntar?"
+        label={t(gm.howMuch)}
         cents={cents}
         onCentsChange={setCents}
         invalid={!!amountError}
@@ -97,8 +101,8 @@ export function NewGoalForm({ initialType = 'viagem', onSave, onCancel }: NewGoa
         </p>
       )}
 
-      <p className={txStyles.label}>3 · Em quanto tempo?</p>
-      <div className={limStyles.quickValues} role="radiogroup" aria-label="Prazo">
+      <p className={txStyles.label}>{t(gm.howLong)}</p>
+      <div className={limStyles.quickValues} role="radiogroup" aria-label={t(gm.deadline)}>
         {MONTH_OPTIONS.map((o) => (
           <button
             key={o.months}
@@ -108,7 +112,7 @@ export function NewGoalForm({ initialType = 'viagem', onSave, onCancel }: NewGoa
             className={months === o.months ? limStyles.quickOn : ''}
             onClick={() => setMonths(o.months)}
           >
-            {o.label}
+            {t(o.label)}
           </button>
         ))}
       </div>
@@ -118,7 +122,7 @@ export function NewGoalForm({ initialType = 'viagem', onSave, onCancel }: NewGoa
           <LuSparkles size={18} aria-hidden="true" />
           <span>
             <RichText
-              text={`Guardando **${brlInt(monthlyFor(amount, months))} por mês**, você chega lá em **${shortMonth(deadlineIn(months))}**.`}
+              text={t(gm.plan, { value: brlInt(monthlyFor(amount, months)), when: shortMonth(deadlineIn(months)) })}
             />
           </span>
         </p>
@@ -126,10 +130,10 @@ export function NewGoalForm({ initialType = 'viagem', onSave, onCancel }: NewGoa
 
       <div className={txStyles.formActions}>
         <Button variant="secondary" onClick={onCancel}>
-          Cancelar
+          {t(tc.cancel)}
         </Button>
         <Button variant="primary" className={txStyles.btnSave} type="submit">
-          <LuCheck size={18} /> Criar meta
+          <LuCheck size={18} /> {t(gm.create)}
         </Button>
       </div>
     </form>
