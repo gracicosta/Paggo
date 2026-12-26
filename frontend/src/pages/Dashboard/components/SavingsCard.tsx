@@ -6,9 +6,13 @@ import { seriesColor } from '../../../utils/palette';
 import type { PaletteId } from '../../../types/prefs';
 import { fade } from '../../../components/animations/fade';
 import styles from '../Dashboard.module.css';
+import { useT } from '../../../i18n';
+import { Rich } from '../../../i18n/Rich';
+import { dashMsg as dm } from '../../../i18n/messages/dashboard';
 
 /** Anel da taxa de economia do mês, comparada com a meta (SAVINGS_TARGET). As cores seguem a paleta. */
 export function SavingsCard({ savingsRate, palette, dark }: { savingsRate: number; palette: PaletteId; dark: boolean }) {
+  const t = useT();
   const [ringStart, ringEnd] =
     palette === 'padrao' ? ['#7c3aed', '#e879f9'] : [seriesColor(palette, dark, 0, ''), seriesColor(palette, dark, 0, '')];
   return (
@@ -42,23 +46,19 @@ export function SavingsCard({ savingsRate, palette, dark }: { savingsRate: numbe
         </div>
         <div className={styles.savingsBody}>
           <span className={styles.savingsLabel}>
-            <LuTarget size={16} /> Taxa de economia
+            <LuTarget size={16} /> {t(dm.savings)}
           </span>
           <p className={styles.savingsText}>
-            Meta: <b>{pct(SAVINGS_TARGET)}</b>.{' '}
-            {savingsRate < 0 ? (
-              <>
-                Saiu <b className={styles.textBad}>mais do que entrou</b> neste mês.
-              </>
-            ) : savingsRate >= SAVINGS_TARGET ? (
-              <>
-                Você está <b className={styles.textOk}>acima da meta</b>.
-              </>
-            ) : (
-              <>
-                Faltam <b className={styles.textWarn}>{pct(SAVINGS_TARGET - savingsRate)}</b> para chegar lá.
-              </>
-            )}
+            <Rich msg={dm.savingsGoal} vars={{ pct: pct(SAVINGS_TARGET) }} tags={{ b: (x) => <b>{x}</b> }} />{' '}
+            <Rich
+              msg={savingsRate < 0 ? dm.savingsNegative : savingsRate >= SAVINGS_TARGET ? dm.savingsAbove : dm.savingsMissing}
+              vars={{ pct: pct(SAVINGS_TARGET - savingsRate) }}
+              tags={{
+                bad: (x) => <b className={styles.textBad}>{x}</b>,
+                ok: (x) => <b className={styles.textOk}>{x}</b>,
+                warn: (x) => <b className={styles.textWarn}>{x}</b>,
+              }}
+            />
           </p>
         </div>
       </div>

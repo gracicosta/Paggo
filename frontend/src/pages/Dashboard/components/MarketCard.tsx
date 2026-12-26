@@ -6,6 +6,8 @@ import { apiRequest, readAuthToken } from '../../../services/apiClient';
 import { brl } from '../../../utils/format';
 import { fade } from '../../../components/animations/fade';
 import styles from '../Dashboard.module.css';
+import { useT } from '../../../i18n';
+import { dashMsg as dm } from '../../../i18n/messages/dashboard';
 
 type Quote = { code: string; label: string; price: number; changePct: number };
 type NewsItem = { kind: 'noticia' | 'dica'; title: string; url?: string };
@@ -15,6 +17,7 @@ type NewsItem = { kind: 'noticia' | 'dica'; title: string; url?: string };
  * Se o servidor não responder, o cartão mostra uma dica fixa em vez de ficar vazio.
  */
 export function MarketCard() {
+  const t = useT();
   const [quotes, setQuotes] = useState<Quote[]>([]);
   // Manchetes de economia (Firecrawl) ou dicas locais quando o scraping falha
   const [news, setNews] = useState<{ items: NewsItem[]; source: string }>({ items: [], source: 'local' });
@@ -38,13 +41,13 @@ export function MarketCard() {
   // A 1ª notícia/dica do servidor ou uma dica fixa (sem internet o cartão não fica vazio)
   const tip: NewsItem = news.items[0] ?? {
     kind: 'dica',
-    title: 'Revise as assinaturas a cada 3 meses: os preços sobem sem aviso.',
+    title: t(dm.defaultTip),
   };
   return (
     <motion.article {...fade(9)} className={`${styles.card} ${styles.listCard} ${styles.marketCard}`}>
       <header className={styles.cardHead}>
         <h3>
-          <TbWorld size={16} aria-hidden="true" /> Mercado hoje
+          <TbWorld size={16} aria-hidden="true" /> {t(dm.market)}
         </h3>
       </header>
       {quotes.length > 0 ? (
@@ -60,12 +63,12 @@ export function MarketCard() {
           ))}
         </ul>
       ) : (
-        <p className={styles.empty}>Cotações indisponíveis agora.</p>
+        <p className={styles.empty}>{t(dm.noQuotes)}</p>
       )}
       <div className={styles.tipBox}>
         <LuLightbulb size={16} aria-hidden="true" />
         <span>
-          <b>{tip.kind === 'noticia' ? 'NOTÍCIA' : 'DICA'}</b>
+          <b>{t(tip.kind === 'noticia' ? dm.news : dm.tip)}</b>
           {tip.url ? (
             <a href={tip.url} target="_blank" rel="noreferrer">
               {tip.title}

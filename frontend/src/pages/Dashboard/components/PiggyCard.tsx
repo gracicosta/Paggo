@@ -7,6 +7,8 @@ import type { PaletteId } from '../../../types/prefs';
 import { fade } from '../../../components/animations/fade';
 import { GOAL_COLORS } from '../dashboardUtils';
 import styles from '../Dashboard.module.css';
+import { useT } from '../../../i18n';
+import { dashMsg as dm } from '../../../i18n/messages/dashboard';
 
 type Goal = ReturnType<typeof useGoals>['totals']['active'][number];
 
@@ -25,12 +27,13 @@ export function PiggyCard({
   dark: boolean;
   onOpenGoals?: () => void;
 }) {
+  const t = useT();
   return (
     <motion.article {...fade(7)} className={`${styles.card} ${styles.listCard}`}>
       <header className={styles.cardHead}>
-        <h3>Cofrinhos</h3>
+        <h3>{t(dm.piggyTitle)}</h3>
         <button type="button" className={styles.link} onClick={onOpenGoals}>
-          <LuPlus size={14} /> Nova meta
+          <LuPlus size={14} /> {t(dm.newGoal)}
         </button>
       </header>
       {goals.slice(0, 3).map((g, i) => {
@@ -44,7 +47,7 @@ export function PiggyCard({
             <div className={styles.rowText}>
               {g.title}
               <small>
-                {brl(g.saved, 0)} de {formatNumber(g.target)}
+                {t(dm.savedOf, { saved: brl(g.saved, 0), target: formatNumber(g.target) })}
               </small>
             </div>
             <span className={styles.rowValue} style={{ color }}>
@@ -59,8 +62,8 @@ export function PiggyCard({
             <LuPlus size={17} color="#7c3aed" />
           </span>
           <div className={`${styles.rowText} ${styles.muted}`}>
-            {canCreateGoal ? 'Criar novo cofrinho' : 'Mais cofrinhos no Premium'}
-            <small>Ex.: carro, curso, casamento</small>
+            {t(canCreateGoal ? dm.newPiggy : dm.morePiggiesPremium)}
+            <small>{t(dm.piggyExamples)}</small>
           </div>
         </button>
       )}

@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { LuChevronLeft, LuChevronRight } from 'react-icons/lu';
 import { monthYear } from '../../utils/dates';
+import { useT } from '../../i18n';
+import { appMsg } from '../../i18n/messages/app';
 
 /** Um mês: ano e mês de 0 (janeiro) a 11 (dezembro). */
 export interface MonthYear {
@@ -53,6 +55,7 @@ export function MonthGrid({
   onPick: (y: number, m: number) => void;
   onClose: () => void;
 }) {
+  const t = useT();
   const [year, setYear] = useState(() => value?.y ?? today?.y ?? min?.y ?? new Date().getFullYear());
   const gridRef = useRef<HTMLDivElement>(null);
   const disabled = (y: number, m: number) => Boolean((min && before({ y, m }, min)) || (max && before(max, { y, m })));
@@ -97,7 +100,7 @@ export function MonthGrid({
           className={classes.nav}
           onClick={() => setYear((y) => y - 1)}
           disabled={Boolean(min && year <= min.y)}
-          aria-label="Ano anterior"
+          aria-label={t(appMsg.prevYear)}
         >
           <LuChevronLeft size={18} />
         </button>
@@ -109,7 +112,7 @@ export function MonthGrid({
           className={classes.nav}
           onClick={() => setYear((y) => y + 1)}
           disabled={Boolean(max && year >= max.y)}
-          aria-label="Próximo ano"
+          aria-label={t(appMsg.nextYear)}
         >
           <LuChevronRight size={18} />
         </button>

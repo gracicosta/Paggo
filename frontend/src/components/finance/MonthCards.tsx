@@ -1,7 +1,9 @@
 import { LuTrendingDown, LuTrendingUp, LuWallet } from 'react-icons/lu';
 import type { HTMLMotionProps } from 'motion/react';
 import type { MonthSummary } from '../../data/financeSummary';
-import { brl, plural, signedBrl } from '../../utils/format';
+import { brl, signedBrl } from '../../utils/format';
+import { tr } from '../../i18n';
+import { dashMsg as dm } from '../../i18n/messages/dashboard';
 import { DeltaBadge } from './DeltaBadge';
 import { SummaryCard } from './SummaryCard';
 
@@ -25,35 +27,35 @@ export const BalanceDelta = ({ summary: s, onHero = true }: { summary: MonthSumm
 
 /** "Saldo do mês" (cartão roxo). */
 export const BalanceCard = ({ summary, className, motionProps }: CardProps) => (
-  <SummaryCard title="Saldo do mês" icon={LuWallet} hero value={signedBrl(summary.balance)} className={className} motionProps={motionProps}>
+  <SummaryCard title={tr(dm.balance)} icon={LuWallet} hero value={signedBrl(summary.balance)} className={className} motionProps={motionProps}>
     <BalanceDelta summary={summary} />
   </SummaryCard>
 );
 
 /** "Entrou": receitas do mês. */
 export const IncomeCard = ({ summary: s, className, motionProps }: CardProps) => (
-  <SummaryCard title="Entrou" icon={LuTrendingUp} tone="ok" value={brl(s.totalIn)} className={className} motionProps={motionProps}>
+  <SummaryCard title={tr(dm.income)} icon={LuTrendingUp} tone="ok" value={brl(s.totalIn)} className={className} motionProps={motionProps}>
     <DeltaBadge
       now={s.totalIn}
       before={s.prevIn}
       goodWhen="up"
       prevName={s.keys.prevName}
       hint={s.vsPrevHint}
-      detail={plural(s.incomes.length, 'receita', 'receitas')}
+      detail={s.incomes.length === 1 ? tr(dm.oneIncome) : tr(dm.incomes, { n: s.incomes.length })}
     />
   </SummaryCard>
 );
 
 /** "Saiu": despesas do mês. */
 export const ExpenseCard = ({ summary: s, className, motionProps }: CardProps) => (
-  <SummaryCard title="Saiu" icon={LuTrendingDown} tone="bad" value={brl(s.totalOut)} className={className} motionProps={motionProps}>
+  <SummaryCard title={tr(dm.expense)} icon={LuTrendingDown} tone="bad" value={brl(s.totalOut)} className={className} motionProps={motionProps}>
     <DeltaBadge
       now={s.totalOut}
       before={s.prevOut}
       goodWhen="down"
       prevName={s.keys.prevName}
       hint={s.vsPrevHint}
-      detail={plural(s.expenses.length, 'despesa', 'despesas')}
+      detail={s.expenses.length === 1 ? tr(dm.oneExpense) : tr(dm.expenses, { n: s.expenses.length })}
     />
   </SummaryCard>
 );

@@ -7,9 +7,12 @@ import { brl } from '../../../utils/format';
 import { fade } from '../../../components/animations/fade';
 import { SUB_ICONS, billIcon, billStatusText } from '../dashboardUtils';
 import styles from '../Dashboard.module.css';
+import { useT } from '../../../i18n';
+import { dashMsg as dm } from '../../../i18n/messages/dashboard';
 
 /** "Contas do mês": os 3 boletos mais urgentes (com "Pagar") e o resumo das assinaturas no rodapé. */
 export function BillsCard({ onOpenBills }: { onOpenBills?: () => void }) {
+  const t = useT();
   const { fixedBills, subscriptions } = useFinance();
   const setBillPaid = useBillPayment();
   // Boletos do mais urgente (vencido há mais dias) ao mais distante; 3 cabem com o rodapé das assinaturas
@@ -20,12 +23,12 @@ export function BillsCard({ onOpenBills }: { onOpenBills?: () => void }) {
   return (
     <motion.article {...fade(8)} className={`${styles.card} ${styles.listCard} ${styles.billsCard}`}>
       <header className={styles.cardHead}>
-        <h3>Contas do mês</h3>
+        <h3>{t(dm.billsTitle)}</h3>
         <button type="button" className={styles.link} onClick={onOpenBills}>
-          Ver todas <GoArrowRight size={14} />
+          {t(dm.seeAllBills)} <GoArrowRight size={14} />
         </button>
       </header>
-      {bills.length === 0 && <p className={styles.empty}>Nenhum boleto cadastrado.</p>}
+      {bills.length === 0 && <p className={styles.empty}>{t(dm.noBills)}</p>}
       {bills.map((b) => {
         const { icon: Icon, color } = billIcon(b.title);
         const status = billStatusText(b);
@@ -45,17 +48,17 @@ export function BillsCard({ onOpenBills }: { onOpenBills?: () => void }) {
               type="button"
               className={`${styles.paidBtn} ${paid ? styles.paidBtnDone : ''}`}
               aria-pressed={paid}
-              title={paid ? 'Desmarcar pagamento' : 'Marcar como pago'}
+              title={t(paid ? dm.unmarkPaid : dm.markPaid)}
               onClick={() => setBillPaid(b, thisMonth, !paid)}
             >
-              {paid ? 'Pago' : 'Pagar'}
+              {t(paid ? dm.paid : dm.pay)}
             </button>
           </div>
         );
       })}
       {/* Assinaturas no rodapé: logos + total por mês */}
       {subscriptions.length > 0 && (
-        <button type="button" className={styles.subsFooter} onClick={onOpenBills} title="Ver as assinaturas">
+        <button type="button" className={styles.subsFooter} onClick={onOpenBills} title={t(dm.seeSubs)}>
           <span className={styles.subsLogos} aria-hidden="true">
             {subscriptions.slice(0, 4).map((s) => {
               const meta = SUB_ICONS[s.service] || { icon: LuSparkles, color: s.color || '#7c3aed' };
@@ -68,8 +71,8 @@ export function BillsCard({ onOpenBills }: { onOpenBills?: () => void }) {
             })}
           </span>
           <span className={styles.subsTotal}>
-            {subscriptions.length} {subscriptions.length === 1 ? 'assinatura' : 'assinaturas'}
-            <b>{brl(subsTotal)}/mês</b>
+            {subscriptions.length === 1 ? t(dm.oneSub) : t(dm.subs, { n: subscriptions.length })}
+            <b>{t(dm.perMonth, { value: brl(subsTotal) })}</b>
           </span>
         </button>
       )}

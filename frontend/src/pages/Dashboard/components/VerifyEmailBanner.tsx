@@ -3,9 +3,12 @@ import { useAuth } from '../../../context/AuthContext';
 import { isDemoSession } from '../../../services/apiClient';
 import { sendEmailVerificationRemote, verifyEmailRemote } from '../../../services/authService';
 import styles from '../Dashboard.module.css';
+import { useT } from '../../../i18n';
+import { dashMsg as dm } from '../../../i18n/messages/dashboard';
 
 /** Aviso suave "Confirme seu e-mail" para contas criadas por e-mail ainda não confirmadas. */
 export function VerifyEmailBanner() {
+  const t = useT();
   const { user } = useAuth();
   // Banner suave de confirmação de e-mail (contas criadas por e-mail não verificadas)
   const [verifyState, setVerifyState] = useState<'idle' | 'sent' | 'done'>('idle');
@@ -40,12 +43,12 @@ export function VerifyEmailBanner() {
   }
   return (
     <div className={styles.verifyBanner} role="status">
-      Confirme seu e-mail para proteger a conta.
+      {t(dm.verifyEmail)}
       {verifyState === 'sent' ? (
-        <span> Link enviado — confira sua caixa de entrada.</span>
+        <span>{t(dm.verifySent)}</span>
       ) : (
         <button type="button" className={styles.verifyBtn} onClick={verifyEmail}>
-          Confirmar e-mail
+          {t(dm.verifyBtn)}
         </button>
       )}
     </div>

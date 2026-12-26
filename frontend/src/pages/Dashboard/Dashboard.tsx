@@ -26,6 +26,10 @@ import { PiggyCard } from './components/PiggyCard';
 import { BillsCard } from './components/BillsCard';
 import { MarketCard } from './components/MarketCard';
 import styles from './Dashboard.module.css';
+import { useT } from '../../i18n';
+import { appMsg } from '../../i18n/messages/app';
+import { dashMsg as m } from '../../i18n/messages/dashboard';
+import { monthsLower, parseMonthLabel } from '../../utils/dates';
 
 
 /**
@@ -66,7 +70,8 @@ export function Dashboard({
   const summary = useMonthFinance(month, chartMonths);
   const { savingsRate, categoryBudgets } = summary;
 
-  const firstName = user?.name ? user.name.split(' ')[0] : 'Visitante';
+  const t = useT();
+  const firstName = user?.name ? user.name.split(' ')[0] : t(appMsg.guest);
 
   // Alerta do topo: categorias que passaram de 80% do teto (warn) ou estouraram (bad) — Slide 1 e 4
   const limitAlerts = buildLimitRows(categoryBudgets).filter((r) => r.status !== 'ok');
@@ -76,7 +81,7 @@ export function Dashboard({
   // Insight: a meta mais próxima de terminar com o valor semanal sugerido
   const focusGoal = [...goalTotals.active].sort((a, b) => a.left - b.left)[0];
 
-  const monthName = month.split(' ')[0].toLowerCase();
+  const monthName = monthsLower()[parseMonthLabel(month).m];
 
   const askPlan = () => {
     const ui = buildAiUiContext({
@@ -100,9 +105,9 @@ export function Dashboard({
       <motion.section {...fade(0)} className={styles.hello}>
         <div>
           <h1 className={styles.title}>
-            {greeting()}, {firstName}
+            {t(m.hello, { greeting: greeting(), name: firstName })}
           </h1>
-          <p className={styles.subtitle}>Sistema inteligente de análise financeira · {monthName}, num relance.</p>
+          <p className={styles.subtitle}>{t(m.subtitle, { month: monthName })}</p>
         </div>
         {/* Alerta de limite (80%+): na mesma linha da saudação, para não roubar uma fileira da grade */}
         {limitAlerts.length > 0 && (
@@ -113,31 +118,31 @@ export function Dashboard({
                 type="button"
                 className={`${styles.alertCard} ${a.status === 'bad' ? styles.alertBad : ''}`}
                 onClick={onOpenLimits}
-                title="Ver os limites do mês"
+                title={t(m.seeLimits)}
               >
                 <LuTriangleAlert size={18} aria-hidden="true" />
                 <span>
                   <b>{a.label}</b>{' '}
                   {a.status === 'bad'
-                    ? `estourou o limite (Passou ${brl(-a.left, 0)})`
-                    : `passou de 80% do limite (Sobrou ${brl(a.left, 0)})`}
+                    ? t(m.limitBlown, { value: brl(-a.left, 0) })
+                    : t(m.limitWarn, { value: brl(a.left, 0) })}
                 </span>
                 <GoArrowRight size={15} aria-hidden="true" />
               </button>
             ))}
             {limitAlerts.length > 2 && (
               <button type="button" className={styles.alertMore} onClick={onOpenLimits}>
-                +{limitAlerts.length - 2} {limitAlerts.length - 2 === 1 ? 'categoria' : 'categorias'}
+                {t(limitAlerts.length - 2 === 1 ? m.moreCategory : m.moreCategories, { n: limitAlerts.length - 2 })}
               </button>
             )}
           </div>
         )}
         <div className={styles.cta}>
           <Button variant="secondary" size="sm" className={styles.ctaBtn} onClick={onNewTransaction}>
-            <LuPlus size={17} /> Nova transação
+            <LuPlus size={17} /> {t(m.newTransaction)}
           </Button>
           <Button variant="primary" size="sm" className={styles.ctaBtn} onClick={askPlan}>
-            <LuSparkles size={17} /> Pedir plano à IA
+            <LuSparkles size={17} /> {t(m.askPlan)}
           </Button>
         </div>
       </motion.section>

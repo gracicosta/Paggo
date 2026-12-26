@@ -15,6 +15,8 @@ import { brl } from '../../../utils/format';
 import { useDismiss } from '../../../hooks/useDismiss';
 import { MONTH_NAMES, displayMonth, monthsShort, parseMonthLabel } from '../../../utils/dates';
 import { MonthGrid } from '../../ui/MonthGrid';
+import { useT, type Msg } from '../../../i18n';
+import { appMsg as m } from '../../../i18n/messages/app';
 import logoLight from '../../../assets/images/paggo-logo.png';
 import logoDark from '../../../assets/images/paggo-logo-escura.png';
 import styles from './TopNav.module.css';
@@ -23,11 +25,11 @@ import styles from './TopNav.module.css';
 /** Abas do topo + Configurações (abre pela engrenagem e pelo menu do perfil, sem aba própria, #12). */
 export type PageId = 'Dashboard' | 'Transações' | 'Metas' | 'Insights' | 'Configurações';
 
-const TABS: { label: PageId; icon: typeof MdBarChart }[] = [
-  { label: 'Dashboard', icon: MdBarChart },
-  { label: 'Transações', icon: MdSwapHoriz },
-  { label: 'Metas', icon: LuPiggyBank },
-  { label: 'Insights', icon: MdLightbulbOutline },
+const TABS: { label: PageId; name: Msg; icon: typeof MdBarChart }[] = [
+  { label: 'Dashboard', name: m.tabDashboard, icon: MdBarChart },
+  { label: 'Transações', name: m.tabTransactions, icon: MdSwapHoriz },
+  { label: 'Metas', name: m.tabGoals, icon: LuPiggyBank },
+  { label: 'Insights', name: m.tabInsights, icon: MdLightbulbOutline },
 ];
 
 /** Paletas de acessibilidade (Slide 7): cores para daltônicos e alto contraste. */
@@ -43,6 +45,7 @@ interface TopNavProps {
 
 export function TopNav({ dark, onToggleTheme, month, onMonthChange, active, onNavigate }: TopNavProps) {
   const { user, logout } = useAuth();
+  const t = useT();
   const [monthOpen, setMonthOpen] = useState(false);
   const monthRef = useRef<HTMLDivElement>(null);
   // Menu do perfil: sair e excluir a conta (LGPD)
@@ -65,7 +68,7 @@ export function TopNav({ dark, onToggleTheme, month, onMonthChange, active, onNa
   const now = new Date();
   const thisYear = now.getFullYear();
   const { y: selYear, m: selMonth } = parseMonthLabel(month);
-  const displayName = user?.name || 'Visitante';
+  const displayName = user?.name || t(m.guest);
 
   // Fecha o seletor de meses ao clicar fora ou apertar Esc
   useDismiss(monthOpen, [monthRef], () => setMonthOpen(false), { escape: true });
@@ -96,19 +99,19 @@ export function TopNav({ dark, onToggleTheme, month, onMonthChange, active, onNa
     <header className={styles.topNav}>
       <img src={dark ? logoLight : logoDark} alt="Paggo" className={styles.logo} />
 
-      <nav className={styles.tabs} aria-label="Navegação principal">
-        {TABS.map(({ label, icon: Icon }) => (
+      <nav className={styles.tabs} aria-label={t(m.mainNav)}>
+        {TABS.map(({ label, name, icon: Icon }) => (
           <button
             key={label}
             type="button"
             className={`${styles.tab} ${active === label ? styles.tabActive : ''}`}
             aria-current={active === label ? 'page' : undefined}
             // No celular só o ícone aparece: o nome continua para leitores de tela
-            aria-label={label}
+            aria-label={t(name)}
             onClick={() => onNavigate(label)}
           >
             <Icon size={18} />
-            <span>{label}</span>
+            <span>{t(name)}</span>
           </button>
         ))}
       </nav>
@@ -120,7 +123,7 @@ export function TopNav({ dark, onToggleTheme, month, onMonthChange, active, onNa
           onClick={() => setActionsOpen((o) => !o)}
           aria-expanded={actionsOpen}
           aria-controls="topnav-actions"
-          aria-label={actionsOpen ? 'Fechar opções' : 'Abrir opções: mês, avisos, configurações, tema e perfil'}
+          aria-label={t(actionsOpen ? m.closeOptions : m.openOptions)}
         >
           {actionsOpen ? <LuX size={20} /> : <LuEllipsis size={20} />}
           {!actionsOpen && reminders.length > 0 && <span className={styles.dot} />}
@@ -144,7 +147,7 @@ export function TopNav({ dark, onToggleTheme, month, onMonthChange, active, onNa
             </button>
 
             {monthOpen && (
-              <div className={styles.picker} role="dialog" aria-label="Escolher mês">
+              <div className={styles.picker} role="dialog" aria-label={t(m.chooseMonth)}>
                 {/* Mês que a tela mostra: até o mês atual (o futuro ainda não tem lançamentos) */}
                 <MonthGrid
                   value={{ y: selYear, m: selMonth }}
@@ -174,8 +177,14 @@ export function TopNav({ dark, onToggleTheme, month, onMonthChange, active, onNa
             <button
               type="button"
               className={styles.iconBtn}
-              title="Notificações"
-              aria-label={reminders.length ? `${reminders.length} lembretes de boleto` : 'Notificações'}
+              title={t(m.notifications)}
+              aria-label={
+                reminders.length === 1
+                  ? t(m.billReminder)
+                  : reminders.length
+                    ? t(m.billReminders, { n: reminders.length })
+                    : t(m.notifications)
+              }
               aria-expanded={bellOpen}
               aria-haspopup="menu"
               onClick={() => setBellOpen((v) => !v)}
@@ -184,9 +193,9 @@ export function TopNav({ dark, onToggleTheme, month, onMonthChange, active, onNa
               {reminders.length > 0 && <span className={styles.dot} />}
             </button>
             {bellOpen && (
-              <div className={styles.monthMenu} role="menu" aria-label="Lembretes de boletos">
+              <div className={styles.monthMenu} role="menu" aria-label={t(m.billRemindersMenu)}>
                 {reminders.length === 0 ? (
-                  <span className={styles.reminderEmpty}>Nenhum boleto pedindo atenção.</span>
+                  <span className={styles.reminderEmpty}>{t(m.noReminders)}</span>
                 ) : (
                   reminders.map((r) => (
                     <span key={r.id} className={`${styles.reminderItem} ${r.code === 'late' ? styles.reminderBad : ''}`}>
@@ -201,8 +210,8 @@ export function TopNav({ dark, onToggleTheme, month, onMonthChange, active, onNa
           <button
             type="button"
             className={`${styles.iconBtn} ${active === 'Configurações' ? styles.iconBtnOn : ''}`}
-            title="Configurações"
-            aria-label="Configurações"
+            title={t(m.settings)}
+            aria-label={t(m.settings)}
             aria-current={active === 'Configurações' ? 'page' : undefined}
             onClick={() => {
               setActionsOpen(false);
@@ -214,8 +223,8 @@ export function TopNav({ dark, onToggleTheme, month, onMonthChange, active, onNa
           <button
             type="button"
             className={`${styles.iconBtn} ${dark ? styles.iconBtnOn : ''}`}
-            title="Modo escuro"
-            aria-label="Modo escuro"
+            title={t(m.darkMode)}
+            aria-label={t(m.darkMode)}
             aria-pressed={dark}
             onClick={onToggleTheme}
           >
@@ -225,8 +234,8 @@ export function TopNav({ dark, onToggleTheme, month, onMonthChange, active, onNa
             <button
               type="button"
               className={`${styles.iconBtn} ${styles.profileBtn}`}
-              title={`${displayName} · Perfil`}
-              aria-label={`Perfil de ${displayName}`}
+              title={t(m.profileTitle, { name: displayName })}
+              aria-label={t(m.profileOf, { name: displayName })}
               aria-expanded={profileOpen}
               aria-haspopup="menu"
               onClick={() => setProfileOpen((v) => !v)}
@@ -245,18 +254,18 @@ export function TopNav({ dark, onToggleTheme, month, onMonthChange, active, onNa
                     onNavigate('Configurações');
                   }}
                 >
-                  Configurações
+                  {t(m.settings)}
                 </button>
                 <button type="button" role="menuitem" className={styles.profileMenuItem} onClick={() => openDialog('income')}>
-                  Minha renda por mês
+                  {t(m.myIncome)}
                 </button>
                 {!demo && (
                   <>
                     <button type="button" role="menuitem" className={styles.profileMenuItem} onClick={() => openDialog('whatsapp')}>
-                      Lembretes no WhatsApp
+                      {t(m.whatsapp)}
                     </button>
                     <button type="button" role="menuitem" className={styles.profileMenuItem} onClick={() => openDialog('password')}>
-                      Trocar senha
+                      {t(m.changePassword)}
                     </button>
                     <button
                       type="button"
@@ -264,7 +273,7 @@ export function TopNav({ dark, onToggleTheme, month, onMonthChange, active, onNa
                       className={`${styles.profileMenuItem} ${styles.profileDanger}`}
                       onClick={() => openDialog('delete')}
                     >
-                      Excluir minha conta
+                      {t(m.deleteAccount)}
                     </button>
                   </>
                 )}
@@ -274,8 +283,8 @@ export function TopNav({ dark, onToggleTheme, month, onMonthChange, active, onNa
           <button
             type="button"
             className={`${styles.iconBtn} ${styles.logout}`}
-            title="Sair da conta"
-            aria-label="Sair da conta"
+            title={t(m.logout)}
+            aria-label={t(m.logout)}
             onClick={logout}
           >
             <LuLogOut size={18} />
