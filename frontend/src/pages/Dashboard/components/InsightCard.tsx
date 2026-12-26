@@ -5,7 +5,7 @@ import { useGoals } from '../../../hooks/useGoals';
 import { sendWhatsAppReminderRemote } from '../../../services/authService';
 import { suggestedSaving } from '../../../services/aiService';
 import { brl } from '../../../utils/format';
-import { MONTHS_LOWER, parseIsoMonth } from '../../../utils/dates';
+import { monthYear, parseIsoMonth } from '../../../utils/dates';
 import { fade } from '../../../components/animations/fade';
 import styles from '../Dashboard.module.css';
 
@@ -46,7 +46,7 @@ export function InsightCard({ focusGoal, totalIn }: { focusGoal: Goal | undefine
         <p>
           Guardando <b>{brl(focusGoal.perMonth, 0)}</b> por mês, o cofrinho <b>{focusGoal.title}</b> fica completo em{' '}
           <b>
-            {MONTHS_LOWER[focusDeadline.m]} de {focusDeadline.y}
+            {monthYear(focusDeadline.m, focusDeadline.y)}
           </b>
           .
         </p>

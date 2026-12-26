@@ -1,7 +1,9 @@
 import { categoryById, categoryIndex } from '../../data/transactionCategories';
 import { seriesColor } from '../../utils/palette';
 import type { PaletteId } from '../../types/prefs';
-import { MONTHS_LOWER, WEEKDAYS, addDays, toIsoDate } from '../../utils/dates';
+import { addDays, dayMonth, toIsoDate, weekdays } from '../../utils/dates';
+import { tr } from '../../i18n';
+import { datesMsg } from '../../i18n/messages/dates';
 import type { Transaction } from '../../types/transactions';
 import type { CategoryBudgetItem, FixedBillItem } from '../../types/auth';
 import { buildLimitRows, type LimitRowData } from './limitUtils';
@@ -15,10 +17,10 @@ export function dayLabel(iso: string) {
   const [y, m, d] = iso.split('-').map(Number);
   const date = new Date(y, m - 1, d);
   const today = new Date();
-  const rest = `${d} de ${MONTHS_LOWER[m - 1]}`;
-  if (iso === toIsoDate(today)) return `Hoje · ${rest}`;
-  if (iso === toIsoDate(addDays(today, -1))) return `Ontem · ${rest}`;
-  return `${WEEKDAYS[date.getDay()]} · ${rest}`;
+  const rest = dayMonth(d, m - 1);
+  if (iso === toIsoDate(today)) return `${tr(datesMsg.today)} · ${rest}`;
+  if (iso === toIsoDate(addDays(today, -1))) return `${tr(datesMsg.yesterday)} · ${rest}`;
+  return `${weekdays()[date.getDay()]} · ${rest}`;
 }
 
 export const signed = (t: Transaction) => (t.kind === 'receita' ? t.amount : -t.amount);

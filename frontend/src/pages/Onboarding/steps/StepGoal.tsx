@@ -14,6 +14,7 @@ import {
   monthsUntil,
 } from '../onboardingData';
 import o from '../Onboarding.module.css';
+import { formatNumber } from '../../../utils/format';
 
 /** Passo 6 (opcional): primeira meta, quanto precisa e em quanto tempo. */
 export const StepGoal: React.FC<StepProps> = ({ state, update, prefs }) => {
@@ -83,7 +84,7 @@ export const StepGoal: React.FC<StepProps> = ({ state, update, prefs }) => {
                   inputMode="numeric"
                   // Toque seleciona o valor sugerido: digitar troca o número em vez de juntar com ele
                   onFocus={(e) => e.currentTarget.select()}
-                  value={state.goalAmount ? state.goalAmount.toLocaleString('pt-BR') : ''}
+                  value={state.goalAmount ? formatNumber(state.goalAmount) : ''}
                   placeholder="0"
                   onChange={(e) => update({ goalAmount: Number(e.target.value.replace(/\D/g, '').slice(0, 8)) || 0 })}
                 />

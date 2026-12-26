@@ -1,7 +1,7 @@
 import React, { useLayoutEffect, useRef, useState } from 'react';
 import { LuCalendar } from 'react-icons/lu';
 import { useDismiss } from '../../hooks/useDismiss';
-import { MONTHS_SHORT_LOWER, parseIsoMonth, toIsoMonth } from '../../utils/dates';
+import { monthsShortLower, parseIsoMonth, toIsoMonth } from '../../utils/dates';
 import { MonthGrid } from '../../components/ui/MonthGrid';
 import o from './Onboarding.module.css';
 
@@ -50,7 +50,7 @@ export const MonthPicker: React.FC<{
     popRef.current.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }, [open]);
 
-  const label = selected ? `${MONTHS_SHORT_LOWER[selected.m]} de ${selected.y}` : 'Escolher data';
+  const label = selected ? `${monthsShortLower()[selected.m]} de ${selected.y}` : 'Escolher data';
 
   return (
     <div className={o.mpWrap} ref={wrapRef}>
@@ -80,7 +80,7 @@ export const MonthPicker: React.FC<{
             value={selected}
             min={minP}
             max={{ y: maxYear, m: 11 }}
-            labels={MONTHS_SHORT_LOWER}
+            labels={monthsShortLower()}
             classes={{
               head: o.mpHead,
               nav: o.mpNav,

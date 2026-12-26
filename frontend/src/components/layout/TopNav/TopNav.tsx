@@ -13,7 +13,7 @@ import { useFinance } from '../../../context/FinanceContext';
 import { REMIND_DAYS, billView, currentMonthKey, stateLabel } from '../../../utils/billUtils';
 import { brl } from '../../../utils/format';
 import { useDismiss } from '../../../hooks/useDismiss';
-import { MONTH_NAMES, MONTHS_SHORT, parseMonthLabel } from '../../../utils/dates';
+import { MONTH_NAMES, displayMonth, monthsShort, parseMonthLabel } from '../../../utils/dates';
 import { MonthGrid } from '../../ui/MonthGrid';
 import logoLight from '../../../assets/images/paggo-logo.png';
 import logoDark from '../../../assets/images/paggo-logo-escura.png';
@@ -136,9 +136,9 @@ export function TopNav({ dark, onToggleTheme, month, onMonthChange, active, onNa
               aria-expanded={monthOpen}
             >
               <FaCalendar size={14} className={styles.calendarIcon} />
-              <span className={`${styles.monthLabel} ${styles.monthLong}`}>{month}</span>
+              <span className={`${styles.monthLabel} ${styles.monthLong}`}>{displayMonth(month)}</span>
               <span className={`${styles.monthLabel} ${styles.monthShort}`}>
-                {MONTHS_SHORT[selMonth]} {selYear}
+                {monthsShort()[selMonth]} {selYear}
               </span>
               <FiChevronDown size={16} className={monthOpen ? styles.chevronOpen : ''} />
             </button>
@@ -150,7 +150,7 @@ export function TopNav({ dark, onToggleTheme, month, onMonthChange, active, onNa
                   value={{ y: selYear, m: selMonth }}
                   max={{ y: thisYear, m: now.getMonth() }}
                   today={{ y: thisYear, m: now.getMonth() }}
-                  labels={MONTHS_SHORT}
+                  labels={monthsShort()}
                   classes={{
                     head: styles.pickerHead,
                     nav: styles.pickerNav,

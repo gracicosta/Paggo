@@ -1,7 +1,7 @@
 import { motion } from 'motion/react';
 import { LuPlus } from 'react-icons/lu';
 import type { useGoals } from '../../../hooks/useGoals';
-import { brl, pct } from '../../../utils/format';
+import { brl, formatNumber, pct } from '../../../utils/format';
 import { seriesColor } from '../../../utils/palette';
 import type { PaletteId } from '../../../types/prefs';
 import { fade } from '../../../components/animations/fade';
@@ -44,7 +44,7 @@ export function PiggyCard({
             <div className={styles.rowText}>
               {g.title}
               <small>
-                {brl(g.saved, 0)} de {g.target.toLocaleString('pt-BR')}
+                {brl(g.saved, 0)} de {formatNumber(g.target)}
               </small>
             </div>
             <span className={styles.rowValue} style={{ color }}>

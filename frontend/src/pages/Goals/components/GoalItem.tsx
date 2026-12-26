@@ -1,7 +1,7 @@
 import { LuMinus, LuPlus } from 'react-icons/lu';
 import type { GoalView } from '../../../data/goalSummary';
 import { brlInt } from '../../../utils/format';
-import { MONTHS_LOWER, parseIsoMonth } from '../../../utils/dates';
+import { monthYear, parseIsoMonth } from '../../../utils/dates';
 import styles from '../GoalsSimple.module.css';
 
 export interface GoalItemProps {
@@ -14,7 +14,7 @@ export interface GoalItemProps {
 /** "julho de 2027" */
 function longMonth(key: string) {
   const { y, m } = parseIsoMonth(key);
-  return `${MONTHS_LOWER[m]} de ${y}`;
+  return monthYear(m, y);
 }
 
 /** Uma frase só, em linguagem simples, dizendo o que fazer com a meta. */

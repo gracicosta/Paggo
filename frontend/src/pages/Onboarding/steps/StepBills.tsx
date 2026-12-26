@@ -11,11 +11,12 @@ import {
   type CatalogItem,
   type PickedItem,
 } from '../onboardingData';
+import { decimalSeparator, formatNumber } from '../../../utils/format';
 import o from '../Onboarding.module.css';
 
-/** Valor com vírgula para o campo: 39.9 → "39,90", 900 → "900" */
+/** Valor para o campo: 39.9 → "39,90" ("39.90" em inglês), 900 → "900" */
 const moneyText = (v: number) =>
-  v ? v.toLocaleString('pt-BR', { minimumFractionDigits: v % 1 ? 2 : 0, maximumFractionDigits: 2 }) : '';
+  v ? formatNumber(v, { minimumFractionDigits: v % 1 ? 2 : 0, maximumFractionDigits: 2 }) : '';
 
 /** Cartão de conta/assinatura: toque marca; marcado, mostra o valor para ajustar. */
 const ItemCard: React.FC<{
@@ -72,6 +73,8 @@ const ItemCard: React.FC<{
 
 /** Só dígitos e uma vírgula, até R$ 99.999,99 por conta (evita valor absurdo digitado sem querer). */
 function cleanMoney(raw: string) {
+  // Inglês (#17): ponto ou vírgula nos centavos (o teclado brasileiro mostra vírgula)
+  if (decimalSeparator() === '.') return raw.replace(/[^\d.,]/g, '').slice(0, 8);
   const [int = '', ...rest] = raw.replace(/[^\d,]/g, '').split(',');
   return raw.includes(',') ? `${int.slice(0, 5)},${rest.join('').slice(0, 2)}` : int.slice(0, 5);
 }
