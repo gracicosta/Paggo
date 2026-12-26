@@ -44,6 +44,8 @@ export interface SummaryCard {
 }
 
 export const LEGAL_UPDATED_AT = '16 de dezembro de 2026';
+/** A mesma data em inglês (a versão em inglês é uma tradução: vale o texto em português). */
+export const LEGAL_UPDATED_AT_EN = 'December 16, 2026';
 export const LEGAL_VERSION = '1.1';
 
 export const TERMS: LegalSection[] = [
@@ -384,10 +386,17 @@ export const SUMMARY: Record<LegalDoc, SummaryCard[]> = {
   ],
 };
 
-export const DOCS: Record<
-  LegalDoc,
-  { label: string; title: string; titleAccent: string; tag: string; intro: string; readTime: string; sections: LegalSection[] }
-> = {
+export interface LegalDocInfo {
+  label: string;
+  title: string;
+  titleAccent: string;
+  tag: string;
+  intro: string;
+  readTime: string;
+  sections: LegalSection[];
+}
+
+export const DOCS: Record<LegalDoc, LegalDocInfo> = {
   termos: {
     label: 'Termos de Uso',
     title: 'Regras claras,',

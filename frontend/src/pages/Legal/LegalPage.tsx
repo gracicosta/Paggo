@@ -20,7 +20,12 @@ import { seriesColor } from '../../utils/palette';
 import { usePrefs } from '../../hooks/usePrefs';
 import { STORAGE_KEYS, readText } from '../../services/storage';
 import { readAuthToken } from '../../services/apiClient';
-import { DOCS, LEGAL_UPDATED_AT, LEGAL_VERSION, SUMMARY, type LegalDoc } from './legalContent';
+import { DOCS, LEGAL_UPDATED_AT, LEGAL_UPDATED_AT_EN, LEGAL_VERSION, SUMMARY, type LegalDoc } from './legalContent';
+import { DOCS_EN, SUMMARY_EN } from './legalContent.en';
+import { setLang, useLang, useT } from '../../i18n';
+import { Rich } from '../../i18n/Rich';
+import { legalMsg as lm } from '../../i18n/messages/legal';
+import { LanguageLinks } from '../../components/ui/LanguageLinks';
 import { legalHref, type LegalRoute } from './legalRoute';
 import styles from './LegalPage.module.css';
 
@@ -39,7 +44,13 @@ const OTHER: Record<LegalDoc, LegalDoc> = { termos: 'privacidade', privacidade: 
  */
 export const LegalPage: React.FC<LegalPageProps> = ({ route, onSwitchDoc, onClose }) => {
   const { doc, section } = route;
-  const content = DOCS[doc];
+  const t = useT();
+  const lang = useLang();
+  // Em inglês, a tradução (quem vale é o texto em português)
+  const docs = lang === 'en' ? DOCS_EN : DOCS;
+  const summary = lang === 'en' ? SUMMARY_EN : SUMMARY;
+  const updatedAt = lang === 'en' ? LEGAL_UPDATED_AT_EN : LEGAL_UPDATED_AT;
+  const content = docs[doc];
 
   const [open, setOpen] = useState<Set<string>>(() => new Set([section ?? content.sections[0].id]));
   const titleRef = useRef<HTMLHeadingElement>(null);
@@ -57,7 +68,6 @@ export const LegalPage: React.FC<LegalPageProps> = ({ route, onSwitchDoc, onClos
   // Ao abrir ou trocar de documento (App.tsx remonta a página com outra "key"):
   // rola até o tópico pedido e leva o foco ao título.
   useEffect(() => {
-    document.title = `${DOCS[doc].label} · Paggo`;
     requestAnimationFrame(() => {
       const target = section ? document.getElementById(`legal-${doc}-${section}`) : null;
       if (target) {
@@ -69,6 +79,11 @@ export const LegalPage: React.FC<LegalPageProps> = ({ route, onSwitchDoc, onClos
       }
     });
   }, [doc, section]);
+
+  // Título da aba: o documento aberto, no idioma escolhido
+  useEffect(() => {
+    document.title = `${docs[doc].label} · Paggo`;
+  }, [docs, doc]);
 
   useEffect(() => () => void (document.title = 'Paggo'), []);
 
@@ -110,9 +125,9 @@ export const LegalPage: React.FC<LegalPageProps> = ({ route, onSwitchDoc, onClos
       <header className={styles.nav}>
         <div className={styles.navLeft}>
           <img src={prefs.dark ? logoOnDark : logoOnLight} alt="Paggo" className={styles.logo} />
-          <nav className={styles.tabs} aria-label="Documentos">
+          <nav className={styles.tabs} aria-label={t(lm.documents)}>
             <button type="button" className={styles.backLink} onClick={onClose}>
-              <LuArrowLeft size={18} aria-hidden="true" /> Voltar
+              <LuArrowLeft size={18} aria-hidden="true" /> {t(lm.back)}
             </button>
             {(['termos', 'privacidade'] as LegalDoc[]).map((d) => (
               <a
@@ -125,7 +140,7 @@ export const LegalPage: React.FC<LegalPageProps> = ({ route, onSwitchDoc, onClos
                   if (d !== doc) onSwitchDoc(d);
                 }}
               >
-                {DOCS[d].label}
+                {docs[d].label}
               </a>
             ))}
           </nav>
@@ -156,9 +171,17 @@ export const LegalPage: React.FC<LegalPageProps> = ({ route, onSwitchDoc, onClos
               <em>{content.titleAccent}</em>
             </h1>
             <p className={styles.heroText}>{content.intro}</p>
+            {lang === 'en' && (
+              <p className={styles.translation}>
+                <Rich msg={lm.translation} tags={{ b: (x) => <b>{x}</b> }} />{' '}
+                <button type="button" lang="pt-BR" className={styles.translationBtn} onClick={() => setLang('pt')}>
+                  {t(lm.readInPortuguese)}
+                </button>
+              </p>
+            )}
             <div className={styles.heroMeta}>
               <span>
-                <LuCalendar aria-hidden="true" /> Atualizada em {LEGAL_UPDATED_AT}
+                <LuCalendar aria-hidden="true" /> {t(lm.updated, { date: updatedAt })}
               </span>
               <span>
                 <LuClock aria-hidden="true" /> {content.readTime}
@@ -174,30 +197,30 @@ export const LegalPage: React.FC<LegalPageProps> = ({ route, onSwitchDoc, onClos
               <>
                 <div className={`${styles.chip} ${styles.chip1}`}>
                   <i className={styles.chipOk}><LuCheck /></i>
-                  <div>CPF ***.482.***-07<small>Guardado com segurança</small></div>
+                  <div>{t(lm.privacyChip1)}<small>{t(lm.privacyChip1Small)}</small></div>
                 </div>
                 <div className={`${styles.chip} ${styles.chip2}`}>
                   <i className={styles.chipInfo}><LuBot /></i>
-                  <div>IA sem dados pessoais<small>Só números anônimos</small></div>
+                  <div>{t(lm.privacyChip2)}<small>{t(lm.privacyChip2Small)}</small></div>
                 </div>
                 <div className={`${styles.chip} ${styles.chip3}`}>
                   <i className={styles.chipDanger}><LuTrash2 /></i>
-                  <div>Excluir conta<small>Quando você quiser</small></div>
+                  <div>{t(lm.privacyChip3)}<small>{t(lm.privacyChip3Small)}</small></div>
                 </div>
               </>
             ) : (
               <>
                 <div className={`${styles.chip} ${styles.chip1}`}>
                   <i className={styles.chipOk}><LuCheck /></i>
-                  <div>Maiores de 18 anos<small>Uma conta por pessoa</small></div>
+                  <div>{t(lm.termsChip1)}<small>{t(lm.termsChip1Small)}</small></div>
                 </div>
                 <div className={`${styles.chip} ${styles.chip2}`}>
                   <i className={styles.chipInfo}><LuBot /></i>
-                  <div>A IA orienta<small>Quem decide é você</small></div>
+                  <div>{t(lm.termsChip2)}<small>{t(lm.termsChip2Small)}</small></div>
                 </div>
                 <div className={`${styles.chip} ${styles.chip3}`}>
                   <i className={styles.chipDanger}><LuTrash2 /></i>
-                  <div>Premium sem multa<small>Cancele quando quiser</small></div>
+                  <div>{t(lm.termsChip3)}<small>{t(lm.termsChip3Small)}</small></div>
                 </div>
               </>
             )}
@@ -205,11 +228,11 @@ export const LegalPage: React.FC<LegalPageProps> = ({ route, onSwitchDoc, onClos
         </section>
 
         <div className={styles.h2row}>
-          <h2>Em 30 segundos</h2>
-          <span>O essencial antes de você aceitar</span>
+          <h2>{t(lm.summary)}</h2>
+          <span>{t(lm.summaryText)}</span>
         </div>
         <ul className={styles.cards}>
-          {SUMMARY[doc].map((c, i) => (
+          {summary[doc].map((c, i) => (
             <li
               key={c.title}
               className={styles.card}
@@ -221,8 +244,8 @@ export const LegalPage: React.FC<LegalPageProps> = ({ route, onSwitchDoc, onClos
               <h3>{c.title}</h3>
               <p>{c.text}</p>
               <div className={styles.cardTags}>
-                {c.tags.map((t) => (
-                  <span key={t}>{t}</span>
+                {c.tags.map((tag) => (
+                  <span key={tag}>{tag}</span>
                 ))}
               </div>
             </li>
@@ -230,9 +253,9 @@ export const LegalPage: React.FC<LegalPageProps> = ({ route, onSwitchDoc, onClos
         </ul>
 
         <div className={styles.h2row}>
-          <h2>Versão completa</h2>
+          <h2>{t(lm.full)}</h2>
           <button type="button" className={styles.toggleAll} onClick={toggleAll}>
-            {allOpen ? 'Fechar todos os tópicos' : 'Abrir todos os tópicos'}
+            {t(allOpen ? lm.closeAll : lm.openAll)}
           </button>
         </div>
 
@@ -272,8 +295,8 @@ export const LegalPage: React.FC<LegalPageProps> = ({ route, onSwitchDoc, onClos
             })}
           </div>
 
-          <aside className={styles.side} aria-label="Nesta página">
-            <h3>Nesta página</h3>
+          <aside className={styles.side} aria-label={t(lm.onThisPage)}>
+            <h3>{t(lm.onThisPage)}</h3>
             <ol className={styles.toc}>
               {content.sections.map((s, i) => (
                 <li key={s.id}>
@@ -291,19 +314,17 @@ export const LegalPage: React.FC<LegalPageProps> = ({ route, onSwitchDoc, onClos
             </ol>
             <div className={styles.sideBox}>
               <p>
-                {doc === 'termos'
-                  ? 'Quer saber como cuidamos dos seus dados?'
-                  : 'Quer ver as regras de uso do app?'}
+                {t(doc === 'termos' ? lm.askPrivacy : lm.askTerms)}
               </p>
               <button type="button" className={styles.ghostBtn} onClick={() => onSwitchDoc(OTHER[doc])}>
                 {doc === 'termos' ? <LuShield aria-hidden="true" /> : <LuFileText aria-hidden="true" />}
-                Ler {doc === 'termos' ? 'a Política de Privacidade' : 'os Termos de Uso'}
+                {t(doc === 'termos' ? lm.readPrivacy : lm.readTerms)}
               </button>
               <a
                 className={styles.ghostBtn}
                 href={doc === 'termos' ? 'mailto:contato@paggo.com.br' : 'mailto:privacidade@paggo.com.br'}
               >
-                <LuMail aria-hidden="true" /> {doc === 'termos' ? 'Falar com a gente' : 'Falar com o DPO'}
+                <LuMail aria-hidden="true" /> {t(doc === 'termos' ? lm.talkToUs : lm.talkToDpo)}
               </a>
             </div>
           </aside>
@@ -311,12 +332,10 @@ export const LegalPage: React.FC<LegalPageProps> = ({ route, onSwitchDoc, onClos
 
         <footer className={styles.footer}>
           <button type="button" className={styles.primaryBtn} onClick={onClose}>
-            <LuArrowLeft size={20} aria-hidden="true" /> Voltar para onde eu estava
+            <LuArrowLeft size={20} aria-hidden="true" /> {t(lm.backWhere)}
           </button>
-          <p>
-            Versão {LEGAL_VERSION} · Atualizada em {LEGAL_UPDATED_AT}. Texto de exemplo para o protótipo do hackathon: os
-            e-mails de contato são fictícios.
-          </p>
+          <p>{t(lm.footer, { version: LEGAL_VERSION, date: updatedAt })}</p>
+          <LanguageLinks className={styles.footerLang} />
         </footer>
       </main>
     </div>
