@@ -11,9 +11,13 @@ import {
 } from '../onboardingData';
 import o from '../Onboarding.module.css';
 import { formatNumber } from '../../../utils/format';
+import { useT } from '../../../i18n';
+import { Rich } from '../../../i18n/Rich';
+import { billsStepMsg, limitsStepMsg as m, onbMsg } from '../../../i18n/messages/onboarding';
 
 /** Passo 5 (opcional): limite por categoria (3 no plano grátis) e como fica o mês. */
 export const StepLimits: React.FC<StepProps> = ({ state, update, prefs, openPremium }) => {
+  const t = useT();
   const max = Math.max(500, Math.round((state.income * 0.5) / 50) * 50);
   const full = state.limits.length >= FREE_CATEGORY_LIMITS;
   const { fixed, limits, leftover } = monthSummary(state);
@@ -36,9 +40,9 @@ export const StepLimits: React.FC<StepProps> = ({ state, update, prefs, openPrem
 
   return (
     <>
-      <StepTitle>Quanto quer gastar em cada coisa?</StepTitle>
+      <StepTitle>{t(m.title)}</StepTitle>
       <p className={o.sub}>
-        Sugerimos valores pela sua renda de <b>{brlInt(state.income)}</b>. Arraste para ajustar. Avisamos quando chegar perto do limite.
+        <Rich msg={m.sub} vars={{ income: brlInt(state.income) }} tags={{ b: (x) => <b>{x}</b> }} />
       </p>
 
       <ul className={o.lims} style={{ listStyle: 'none', padding: 0 }}>
@@ -54,7 +58,7 @@ export const StepLimits: React.FC<StepProps> = ({ state, update, prefs, openPrem
                   {cat.label}
                 </strong>
                 <div className={o.limActions}>
-                  <label className={o.amt} title="Digitar o valor">
+                  <label className={o.amt} title={t(m.typeValue)}>
                     R$
                     <input
                       inputMode="numeric"
@@ -63,12 +67,12 @@ export const StepLimits: React.FC<StepProps> = ({ state, update, prefs, openPrem
                       value={limit.value ? formatNumber(limit.value) : ''}
                       placeholder="0"
                       style={{ '--len': Math.max(1, formatNumber(limit.value).length) } as React.CSSProperties}
-                      aria-label={`Limite de ${cat.label} por mês, em reais`}
+                      aria-label={t(m.limitOf, { name: cat.label })}
                       onChange={(e) => setValue(cat.id, Number(e.target.value.replace(/\D/g, '').slice(0, 6)) || 0)}
                     />
                     <LuPencil size={14} aria-hidden="true" />
                   </label>
-                  <button type="button" className={o.iconBtn} onClick={() => remove(cat.id)} aria-label={`Tirar o limite de ${cat.label}`} title="Tirar limite">
+                  <button type="button" className={o.iconBtn} onClick={() => remove(cat.id)} aria-label={t(m.removeOf, { name: cat.label })} title={t(m.remove)}>
                     <LuX size={16} />
                   </button>
                 </div>
@@ -94,7 +98,7 @@ export const StepLimits: React.FC<StepProps> = ({ state, update, prefs, openPrem
                 type="button"
                 className={`${o.card} ${o.lim} ${o.limOff} ${full ? o.locked : ''}`}
                 onClick={() => (full ? openPremium() : add(cat.id))}
-                aria-label={full ? `${cat.label}: disponível no Premium` : `Criar limite para ${cat.label}`}
+                aria-label={full ? t(billsStepMsg.lockedItem, { name: cat.label }) : t(m.createFor, { name: cat.label })}
               >
                 <Emo emoji={cat.emoji} tone={cat.tone} dark={prefs.dark} />
                 <strong className={o.limName}>{cat.label}</strong>
@@ -104,11 +108,11 @@ export const StepLimits: React.FC<StepProps> = ({ state, update, prefs, openPrem
                   </span>
                 ) : (
                   <span className={o.addT}>
-                    <LuPlus size={14} aria-hidden="true" /> Criar limite
+                    <LuPlus size={14} aria-hidden="true" /> {t(m.createLimit)}
                   </span>
                 )}
                 <span className={o.sug}>
-                  {full ? 'Disponível no Premium' : `Sugestão: ${brlInt(suggestedLimit(cat, state.income))} por mês`}
+                  {full ? t(m.inPremium) : t(m.suggestion, { value: brlInt(suggestedLimit(cat, state.income)) })}
                 </span>
               </button>
             </li>
@@ -119,16 +123,16 @@ export const StepLimits: React.FC<StepProps> = ({ state, update, prefs, openPrem
       <div className={o.prem}>
         <LuCrown size={18} aria-hidden="true" />
         <span>
-          <b>Plano grátis: limites em {FREE_CATEGORY_LIMITS} categorias.</b> No Premium, em quantas quiser.
+          <Rich msg={m.free} vars={{ n: FREE_CATEGORY_LIMITS }} tags={{ b: (x) => <b>{x}</b> }} />
         </span>
         <button type="button" className={o.pbtn} onClick={openPremium}>
-          Ver Premium
+          {t(onbMsg.seePremium)}
         </button>
       </div>
 
       <section className={o.sec} aria-labelledby="onb-month">
         <h3 className={o.secT} id="onb-month">
-          Como fica o seu mês
+          {t(m.month)}
         </h3>
         <div className={o.split} aria-hidden="true">
           <i style={{ width: pct(fixed), background: cFixed }} />
@@ -138,21 +142,21 @@ export const StepLimits: React.FC<StepProps> = ({ state, update, prefs, openPrem
         <ul className={o.legend} aria-live="polite">
           <li>
             <span className={o.dot} style={{ background: cFixed }} aria-hidden="true" />
-            Contas fixas <b>{brlInt(fixed)}</b>
+            {t(m.fixed)} <b>{brlInt(fixed)}</b>
           </li>
           <li>
             <span className={`${o.dot} ${o.dotSquare}`} style={{ background: cLimits }} aria-hidden="true" />
-            Limites <b>{brlInt(limits)}</b>
+            {t(m.limits)} <b>{brlInt(limits)}</b>
           </li>
           <li>
             <span className={`${o.dot} ${o.dotDiamond}`} style={{ background: leftover < 0 ? cNeg : cLeft }} aria-hidden="true" />
-            {leftover < 0 ? 'Falta' : 'Sobra'} <b>{brlInt(Math.abs(leftover))}</b>
+            {t(leftover < 0 ? m.short : m.left)} <b>{brlInt(Math.abs(leftover))}</b>
           </li>
         </ul>
         {leftover < 0 && (
           <p className={`${o.note} ${o.warnNote}`} role="status">
             <LuCircleAlert size={15} aria-hidden="true" />
-            Contas e limites passam da sua renda. Diminua algum limite para fechar o mês no azul.
+            {t(m.over)}
           </p>
         )}
       </section>

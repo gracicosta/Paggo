@@ -27,12 +27,17 @@ import { StepLimits } from './steps/StepLimits';
 import { StepGoal } from './steps/StepGoal';
 import { StepPlan } from './steps/StepPlan';
 import { legalHref } from '../Legal/legalRoute';
+import { useT, type Msg } from '../../i18n';
+import { Rich } from '../../i18n/Rich';
+import { onbMsg as m } from '../../i18n/messages/onboarding';
+import { commonMsg as c } from '../../i18n/messages/common';
+import { LanguageLinks } from '../../components/ui/LanguageLinks';
 
 /** Texto do botão principal de cada passo (design aprovado). */
-const NEXT_LABEL: Record<number, string> = {
-  1: 'Vamos começar',
-  6: 'Criar meu plano',
-  7: 'Abrir meu painel',
+const NEXT_LABEL: Record<number, Msg> = {
+  1: m.start,
+  6: m.createPlan,
+  7: m.openDashboard,
 };
 
 /**
@@ -44,6 +49,7 @@ const NEXT_LABEL: Record<number, string> = {
  * As respostas ficam num rascunho no navegador: recarregar a página não perde nada.
  */
 export const OnboardingPage: React.FC = () => {
+  const t = useT();
   const { user, saveFinancialProfile, logout } = useAuth();
   const userId = user?.id ?? 'anon';
   const firstName = (user?.name ?? '').trim().split(/\s+/)[0] ?? '';
@@ -124,10 +130,10 @@ export const OnboardingPage: React.FC = () => {
 
   const tagDesktop = meta.optional ? (
     <button type="button" className={o.skip} onClick={handleSkip}>
-      Pular <LuChevronRight size={16} strokeWidth={2.4} aria-hidden="true" />
+      {t(m.skip)} <LuChevronRight size={16} strokeWidth={2.4} aria-hidden="true" />
     </button>
   ) : step === REQUIRED_STEP ? (
-    <span className={o.req}>Obrigatória</span>
+    <span className={o.req}>{t(m.required)}</span>
   ) : null;
 
   const bars = (
@@ -150,17 +156,17 @@ export const OnboardingPage: React.FC = () => {
       <aside className={`${styles.hero} ${o.hero}`}>
         <img src={logo} alt="Paggo" className={styles.logo} style={{ alignSelf: 'flex-start' }} />
         <h1 className={`${styles.heroTitle} ${o.heroTitle}`}>
-          Vamos montar
+          {t(m.heroTitle1)}
           <br />
-          <span className={styles.heroTitleAccent}>o seu Paggo.</span>
+          <span className={styles.heroTitleAccent}>{t(m.heroTitle2)}</span>
         </h1>
         <p className={styles.heroText}>
-          Algumas perguntas rápidas e o app já abre com seus números, seus limites e um plano feito para você.
+          {t(m.heroText)}
         </p>
         <span className={o.time}>
-          <LuClock size={16} aria-hidden="true" /> Leva menos de 2 minutos
+          <LuClock size={16} aria-hidden="true" /> {t(m.time)}
         </span>
-        <ol className={o.steps} aria-label="Passos do onboarding">
+        <ol className={o.steps} aria-label={t(m.steps)}>
           {STEPS.map((s) => {
             const done = s.n < step;
             const cur = s.n === step;
@@ -169,16 +175,16 @@ export const OnboardingPage: React.FC = () => {
                 <b aria-hidden="true">{done ? <LuCheck size={15} strokeWidth={3} /> : s.n}</b>
                 <span>
                   {s.name}
-                  <span className="sr-only">{done ? ' (concluído, toque para voltar)' : cur ? ' (passo atual)' : ''}</span>
+                  <span className="sr-only">{done ? t(m.stepDone) : cur ? t(m.stepCurrent) : ''}</span>
                 </span>
-                {s.optional && <i className={o.optTag}>opcional</i>}
+                {s.optional && <i className={o.optTag}>{t(m.optional)}</i>}
               </>
             );
             return (
               <li key={s.n} className={done ? o.stepDone : cur ? o.stepCurrent : ''} aria-current={cur ? 'step' : undefined}>
                 {done ? (
                   // Passo já feito: clicar volta para ele, com tudo preenchido
-                  <button type="button" className={o.stepBtn} onClick={() => goTo(s.n)} title={`Voltar para ${s.name}`}>
+                  <button type="button" className={o.stepBtn} onClick={() => goTo(s.n)} title={t(m.backTo, { name: s.name })}>
                     {content}
                   </button>
                 ) : (
@@ -190,10 +196,10 @@ export const OnboardingPage: React.FC = () => {
         </ol>
         <ul className={`${styles.heroBadges} ${o.heroBadges}`}>
           <li>
-            <span aria-hidden="true">✏️</span> <strong>Dá para mudar tudo</strong> depois
+            <span aria-hidden="true">✏️</span> <Rich msg={m.badgeChange} tags={{ b: (x) => <strong>{x}</strong> }} />
           </li>
           <li>
-            <span aria-hidden="true">🔒</span> <strong>Só você</strong> vê seus dados
+            <span aria-hidden="true">🔒</span> <Rich msg={m.badgeData} tags={{ b: (x) => <strong>{x}</strong> }} />
           </li>
         </ul>
       </aside>
@@ -205,14 +211,14 @@ export const OnboardingPage: React.FC = () => {
         </div>
         <div className={o.mStep}>
           <span>
-            Passo {step} de {TOTAL_STEPS} · {meta.name}
+            {t(m.stepOf, { n: step, total: TOTAL_STEPS, name: meta.name })}
           </span>
           {meta.optional ? (
             <button type="button" className={o.skip} onClick={handleSkip}>
-              Pular <LuChevronRight size={16} strokeWidth={2.4} aria-hidden="true" />
+              {t(m.skip)} <LuChevronRight size={16} strokeWidth={2.4} aria-hidden="true" />
             </button>
           ) : step === REQUIRED_STEP ? (
-            <span className={o.mReq}>Obrigatória</span>
+            <span className={o.mReq}>{t(m.required)}</span>
           ) : null}
         </div>
         <div className={o.mBars} aria-hidden="true">
@@ -225,7 +231,7 @@ export const OnboardingPage: React.FC = () => {
         <div className={o.wrap}>
           <div className={o.progress}>
             <span className={o.progressLabel}>
-              Passo <b>{step} de {TOTAL_STEPS}</b>
+              <Rich msg={m.stepOfShort} vars={{ n: step, total: TOTAL_STEPS }} tags={{ b: (x) => <b>{x}</b> }} />
             </span>
             <div className={o.bars} aria-hidden="true">
               {bars}
@@ -252,7 +258,7 @@ export const OnboardingPage: React.FC = () => {
             <div className={o.btns}>
               {step > 1 ? (
                 <button type="button" className={o.back} onClick={() => goTo(step - 1)}>
-                  <LuArrowLeft size={18} strokeWidth={2.2} aria-hidden="true" /> Voltar
+                  <LuArrowLeft size={18} strokeWidth={2.2} aria-hidden="true" /> {t(m.back)}
                 </button>
               ) : (
                 // Passo 1: volta para a tela inicial (login). O rascunho fica salvo e
@@ -261,14 +267,14 @@ export const OnboardingPage: React.FC = () => {
                   type="button"
                   className={o.back}
                   onClick={logout}
-                  aria-label="Voltar para a tela inicial"
-                  title="Voltar para a tela inicial"
+                  aria-label={t(m.backHome)}
+                  title={t(m.backHome)}
                 >
-                  <LuArrowLeft size={18} strokeWidth={2.2} aria-hidden="true" /> Voltar
+                  <LuArrowLeft size={18} strokeWidth={2.2} aria-hidden="true" /> {t(m.back)}
                 </button>
               )}
               <button type="submit" className={o.submit}>
-                {NEXT_LABEL[step] ?? 'Continuar'} <LuArrowRight size={20} strokeWidth={2.2} aria-hidden="true" />
+                {t(NEXT_LABEL[step] ?? m.continue)} <LuArrowRight size={20} strokeWidth={2.2} aria-hidden="true" />
               </button>
             </div>
           </form>
@@ -276,11 +282,12 @@ export const OnboardingPage: React.FC = () => {
 
         <footer className={`${styles.footer} ${o.footer}`}>
           <LuShield size={15} aria-hidden="true" />
-          <span>Seus dados ficam protegidos</span>
+          <span>{t(m.protected)}</span>
           <span aria-hidden="true">·</span>
-          <a href={legalHref('termos')}>Termos</a>
+          <a href={legalHref('termos')}>{t(c.terms)}</a>
           <span aria-hidden="true">·</span>
-          <a href={legalHref('privacidade')}>Privacidade</a>
+          <a href={legalHref('privacidade')}>{t(c.privacy)}</a>
+          <LanguageLinks className={styles.footerLang} />
         </footer>
       </main>
 

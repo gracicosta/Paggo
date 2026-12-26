@@ -4,9 +4,13 @@ import { Check, Emo, StepTitle, type StepProps } from '../OnboardingUi';
 import { INCOME_SOURCES, PAYDAYS, maskMoneyInt } from '../onboardingData';
 import o from '../Onboarding.module.css';
 import { formatNumber } from '../../../utils/format';
+import { useT } from '../../../i18n';
+import { Rich } from '../../../i18n/Rich';
+import { incomeStepMsg as m } from '../../../i18n/messages/onboarding';
 
 /** Passo 3 (obrigatório): renda do mês, de onde vem e o dia em que cai. */
 export const StepIncome: React.FC<StepProps & { showError: boolean }> = ({ state, update, prefs, showError }) => {
+  const t = useT();
   const text = state.income ? formatNumber(state.income) : '';
   const bad = showError && state.income <= 0;
 
@@ -19,8 +23,8 @@ export const StepIncome: React.FC<StepProps & { showError: boolean }> = ({ state
 
   return (
     <>
-      <StepTitle>Quanto entra por mês para você?</StepTitle>
-      <p className={o.sub}>Pode ser um valor aproximado. Com ele, o Paggo calcula quanto dá para gastar e guardar.</p>
+      <StepTitle>{t(m.title)}</StepTitle>
+      <p className={o.sub}>{t(m.sub)}</p>
 
       <label className={`${o.money} ${bad ? o.moneyBad : ''}`} htmlFor="onb-income">
         <span className={o.rs} aria-hidden="true">
@@ -35,28 +39,28 @@ export const StepIncome: React.FC<StepProps & { showError: boolean }> = ({ state
           autoComplete="off"
           placeholder="0"
           value={text}
-          aria-label="Renda por mês, em reais"
+          aria-label={t(m.label)}
           aria-invalid={bad}
           aria-describedby="onb-income-msg"
           onChange={(e) => update({ income: Number(maskMoneyInt(e.target.value).replace(/\D/g, '')) || 0 })}
         />
-        <span className={o.perMonth}>por mês</span>
+        <span className={o.perMonth}>{t(m.perMonth)}</span>
       </label>
       {bad ? (
         <p id="onb-income-msg" className={`${o.note} ${o.err}`} role="alert">
           <LuCircleAlert size={15} aria-hidden="true" />
-          Digite quanto entra por mês. Pode ser um valor aproximado.
+          {t(m.error)}
         </p>
       ) : (
         <p id="onb-income-msg" className={o.note}>
           <LuInfo size={15} aria-hidden="true" />
-          Some salário, bicos, pensão e outras entradas. Não precisa enviar documento.
+          {t(m.hint)}
         </p>
       )}
 
       <fieldset className={o.sec}>
         <legend className={o.secT}>
-          De onde vem esse dinheiro? <em>pode marcar mais de um</em>
+          <Rich msg={m.sources} tags={{ em: (x) => <em>{x}</em> }} />
         </legend>
         <div className={`${o.g3} ${o.srcGrid}`}>
           {INCOME_SOURCES.map((src) => {
@@ -79,7 +83,7 @@ export const StepIncome: React.FC<StepProps & { showError: boolean }> = ({ state
       </fieldset>
 
       <fieldset className={o.sec}>
-        <legend className={o.secT}>Em que dia costuma cair?</legend>
+        <legend className={o.secT}>{t(m.payday)}</legend>
         <div className={o.chips}>
           {PAYDAYS.map((day) => {
             const on = state.payday === day;
@@ -91,7 +95,7 @@ export const StepIncome: React.FC<StepProps & { showError: boolean }> = ({ state
                 aria-pressed={on}
                 onClick={() => update({ payday: on ? undefined : day })}
               >
-                {day === null ? 'Varia' : `Dia ${day}`}
+                {day === null ? t(m.varies) : t(m.day, { n: day })}
               </button>
             );
           })}

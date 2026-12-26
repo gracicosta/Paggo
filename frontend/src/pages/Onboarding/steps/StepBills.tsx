@@ -13,6 +13,9 @@ import {
 } from '../onboardingData';
 import { decimalSeparator, formatNumber } from '../../../utils/format';
 import o from '../Onboarding.module.css';
+import { useT } from '../../../i18n';
+import { Rich } from '../../../i18n/Rich';
+import { billsStepMsg as m, onbMsg } from '../../../i18n/messages/onboarding';
 
 /** Valor para o campo: 39.9 → "39,90" ("39.90" em inglês), 900 → "900" */
 const moneyText = (v: number) =>
@@ -27,6 +30,8 @@ const ItemCard: React.FC<{
   onToggle: () => void;
   onValue: (v: number) => void;
 }> = ({ item, picked, locked, dark, onToggle, onValue }) => {
+  const t = useT();
+  const label = item.label;
   const [text, setText] = useState(picked ? moneyText(picked.value) : '');
   const on = Boolean(picked);
 
@@ -42,12 +47,12 @@ const ItemCard: React.FC<{
           if (!on) setText(moneyText(item.value));
           onToggle();
         }}
-        aria-label={locked ? `${item.label}: disponível no Premium` : on ? `${item.label}: desmarcar` : `${item.label}: marcar`}
+        aria-label={t(locked ? m.lockedItem : on ? m.unpick : m.pick, { name: label })}
       >
         <Emo emoji={item.emoji} tone={item.tone} dark={dark} />
-        <strong>{item.label}</strong>
+        <strong>{label}</strong>
         {!on && (
-          <span className={o.billHint}>{locked ? <LuLock size={14} aria-hidden="true" /> : '+ valor'}</span>
+          <span className={o.billHint}>{locked ? <LuLock size={14} aria-hidden="true" /> : t(m.addValue)}</span>
         )}
       </button>
       {on && (
@@ -58,7 +63,7 @@ const ItemCard: React.FC<{
             // Toque seleciona o valor sugerido: digitar troca o número em vez de juntar com ele
             onFocus={(e) => e.currentTarget.select()}
             value={text}
-            aria-label={`Valor de ${item.label} por mês`}
+            aria-label={t(m.valueOf, { name: label })}
             onChange={(e) => {
               const clean = cleanMoney(e.target.value);
               setText(clean);
@@ -81,6 +86,7 @@ function cleanMoney(raw: string) {
 
 /** Passo 4 (opcional): contas da casa e assinaturas (3 no plano grátis). */
 export const StepBills: React.FC<StepProps> = ({ state, update, prefs, openPremium }) => {
+  const t = useT();
   const [customOpen, setCustomOpen] = useState(false);
   const [customName, setCustomName] = useState('');
   const [customValue, setCustomValue] = useState('');
@@ -129,12 +135,12 @@ export const StepBills: React.FC<StepProps> = ({ state, update, prefs, openPremi
 
   return (
     <>
-      <StepTitle>Quais contas você paga todo mês?</StepTitle>
-      <p className={o.sub}>Toque nas que você tem e ajuste o valor. Assim o Paggo já desconta da sua renda.</p>
+      <StepTitle>{t(m.title)}</StepTitle>
+      <p className={o.sub}>{t(m.sub)}</p>
 
       <section className={o.sec} aria-labelledby="onb-bills">
         <h3 className={o.secT} id="onb-bills">
-          Contas da casa <em>toque para marcar</em>
+          <Rich msg={m.house} tags={{ em: (x) => <em>{x}</em> }} />
         </h3>
         <div className={o.bills}>
           {[...HOUSE_BILLS, ...customBills].map((item) => (
@@ -156,8 +162,8 @@ export const StepBills: React.FC<StepProps> = ({ state, update, prefs, openPremi
               onClick={() => setCustomOpen((v) => !v)}
             >
               <Emo emoji="➕" tone="p" dark={prefs.dark} />
-              <strong>Outra</strong>
-              <span className={o.billHint}>criar</span>
+              <strong>{t(m.other)}</strong>
+              <span className={o.billHint}>{t(m.create)}</span>
             </button>
           </div>
         </div>
@@ -165,13 +171,13 @@ export const StepBills: React.FC<StepProps> = ({ state, update, prefs, openPremi
         {customOpen && (
           <div className={`${o.card} ${o.customForm}`} id="onb-custom">
             <div className={o.field}>
-              <label htmlFor="onb-custom-name">Nome da conta</label>
+              <label htmlFor="onb-custom-name">{t(m.customName)}</label>
               <div className={o.box}>
                 <input
                   id="onb-custom-name"
                   value={customName}
                   maxLength={30}
-                  placeholder="Ex.: Condomínio"
+                  placeholder={t(m.customPlaceholder)}
                   autoFocus
                   onChange={(e) => setCustomName(e.target.value)}
                   onKeyDown={onEnter}
@@ -179,7 +185,7 @@ export const StepBills: React.FC<StepProps> = ({ state, update, prefs, openPremi
               </div>
             </div>
             <div className={o.field}>
-              <label htmlFor="onb-custom-value">Valor por mês</label>
+              <label htmlFor="onb-custom-value">{t(m.customValue)}</label>
               <div className={o.box}>
                 <span className={o.pref} aria-hidden="true">
                   R$
@@ -197,7 +203,7 @@ export const StepBills: React.FC<StepProps> = ({ state, update, prefs, openPremi
               </div>
             </div>
             <button type="button" className={o.smallBtn} onClick={addCustom} disabled={!customName.trim()}>
-              Adicionar
+              {t(m.add)}
             </button>
           </div>
         )}
@@ -205,9 +211,9 @@ export const StepBills: React.FC<StepProps> = ({ state, update, prefs, openPremi
 
       <section className={o.sec} aria-labelledby="onb-subs">
         <h3 className={o.secT} id="onb-subs">
-          Assinaturas
+          {t(m.subs)}
           <span className={o.limit}>
-            Plano grátis: {state.subscriptions.length} de {FREE_SUBSCRIPTIONS}
+            {t(m.freeCount, { n: state.subscriptions.length, max: FREE_SUBSCRIPTIONS })}
             <span className={o.pips} aria-hidden="true">
               {Array.from({ length: FREE_SUBSCRIPTIONS }, (_, i) => (
                 <i key={i} className={i < state.subscriptions.length ? o.pipOn : ''} />
@@ -235,24 +241,24 @@ export const StepBills: React.FC<StepProps> = ({ state, update, prefs, openPremi
           <div className={o.prem} role="status">
             <LuCrown size={18} aria-hidden="true" />
             <span>
-              <b>Chegou ao limite do plano grátis.</b> No Premium você cadastra assinaturas sem limite.
+              <Rich msg={m.subsFull} tags={{ b: (x) => <b>{x}</b> }} />
             </span>
             <button type="button" className={o.pbtn} onClick={openPremium}>
-              Ver Premium
+              {t(onbMsg.seePremium)}
             </button>
           </div>
         )}
       </section>
 
       <div className={`${o.card} ${o.total}`} aria-live="polite">
-        <span>Total de contas fixas por mês</span>
+        <span>{t(m.total)}</span>
         <b>{brl(total)}</b>
       </div>
 
       {state.bills.length === 0 && state.subscriptions.length === 0 && (
         <p className={o.note}>
           <LuPlus size={15} aria-hidden="true" />
-          Não tem nenhuma agora? Toque em “Pular”. Dá para cadastrar depois no painel.
+          {t(m.none)}
         </p>
       )}
     </>
