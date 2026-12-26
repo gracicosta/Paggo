@@ -8,6 +8,9 @@ import { DayField } from './DayField';
 import txStyles from '../../Transactions.module.css';
 import styles from '../../Bills.module.css';
 import { Button } from '../../../../components/ui/Button';
+import { useT } from '../../../../i18n';
+import { Rich } from '../../../../i18n/Rich';
+import { billsMsg as bm, txCommonMsg as tc } from '../../../../i18n/messages/transactions';
 
 export interface BillFormProps {
   /** Sem boleto = cadastro novo. */
@@ -17,10 +20,12 @@ export interface BillFormProps {
   onCancel: () => void;
 }
 
-const CATEGORY_OPTIONS = EXPENSE_CATEGORIES.map((c) => ({ id: c.id, label: c.label, icon: c.icon, color: c.color }));
+/** Lido na hora: o nome das categorias segue o idioma. */
+const categoryOptions = () => EXPENSE_CATEGORIES.map((c) => ({ id: c.id, label: c.label, icon: c.icon, color: c.color }));
 
 /** Novo boleto / editar boleto: nome, valor, dia que vence e categoria. */
 export function BillForm({ bill, onSave, onRemove, onCancel }: BillFormProps) {
+  const t = useT();
   const [title, setTitle] = useState(bill?.title ?? '');
   const [cents, setCents] = useState(Math.round((bill?.value ?? 0) * 100));
   const [dueDay, setDueDay] = useState(bill?.dueDay ?? 10);
@@ -28,8 +33,8 @@ export function BillForm({ bill, onSave, onRemove, onCancel }: BillFormProps) {
   const [tried, setTried] = useState(false);
   const [confirmRemove, setConfirmRemove] = useState(false);
 
-  const titleError = !title.trim() ? 'Escreva o nome do boleto. Ex.: Conta de luz.' : '';
-  const valueError = cents <= 0 ? 'Diga o valor do boleto.' : '';
+  const titleError = !title.trim() ? t(bm.billNameError) : '';
+  const valueError = cents <= 0 ? t(bm.billValueError) : '';
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -41,13 +46,13 @@ export function BillForm({ bill, onSave, onRemove, onCancel }: BillFormProps) {
   return (
     <form className={styles.form} onSubmit={submit} noValidate>
       <label className={styles.fieldLabel} htmlFor="bill-title">
-        Nome do boleto
+        {t(bm.billName)}
       </label>
       <input
         id="bill-title"
         className={`${styles.textInput} ${tried && titleError ? styles.inputError : ''}`}
         value={title}
-        placeholder="Ex.: Conta de luz"
+        placeholder={t(bm.billNamePlaceholder)}
         maxLength={60}
         autoComplete="off"
         onChange={(e) => setTitle(e.target.value)}
@@ -64,7 +69,7 @@ export function BillForm({ bill, onSave, onRemove, onCancel }: BillFormProps) {
       <div className={styles.formSpace}>
         <AmountField
           id="bill-value"
-          label="Valor"
+          label={t(bm.value)}
           cents={cents}
           onCentsChange={setCents}
           invalid={tried && !!valueError}
@@ -78,24 +83,24 @@ export function BillForm({ bill, onSave, onRemove, onCancel }: BillFormProps) {
       </div>
 
       <div className={styles.formRow}>
-        <DayField id="bill-day" label="Dia que vence" value={dueDay} onChange={setDueDay} />
+        <DayField id="bill-day" label={t(bm.dueDay)} value={dueDay} onChange={setDueDay} />
         {/* O SelectMenu já escreve "Categoria" dentro do botão; o recuo alinha com o campo do dia */}
         <div className={`${styles.formCol} ${styles.selectAlign}`}>
-          <SelectMenu label="Categoria" value={category} options={CATEGORY_OPTIONS} onChange={setCategory} />
+          <SelectMenu label={t(bm.category)} value={category} options={categoryOptions()} onChange={setCategory} />
         </div>
       </div>
 
       {confirmRemove ? (
         <div className={styles.removeBox} role="alert">
           <p>
-            Remover <b>{bill?.title}</b>? Ele some da lista de todos os meses.
+            <Rich msg={bm.removeBill} vars={{ name: bill?.title ?? '' }} tags={{ b: (x) => <b>{x}</b> }} />
           </p>
           <div className={txStyles.formActions}>
             <Button variant="ghost" onClick={() => setConfirmRemove(false)}>
-              Não, manter
+              {t(tc.keep)}
             </Button>
             <Button variant="danger" onClick={onRemove}>
-              <LuTrash2 size={17} /> Sim, remover
+              <LuTrash2 size={17} /> {t(bm.yesRemove)}
             </Button>
           </div>
         </div>
@@ -103,15 +108,15 @@ export function BillForm({ bill, onSave, onRemove, onCancel }: BillFormProps) {
         <div className={txStyles.formActions}>
           {onRemove ? (
             <Button variant="ghost" onClick={() => setConfirmRemove(true)}>
-              <LuTrash2 size={17} /> Remover
+              <LuTrash2 size={17} /> {t(tc.remove)}
             </Button>
           ) : (
             <Button variant="ghost" onClick={onCancel}>
-              Cancelar
+              {t(tc.cancel)}
             </Button>
           )}
           <Button variant="primary" type="submit">
-            <LuCheck size={18} /> {bill ? 'Salvar boleto' : 'Adicionar boleto'}
+            <LuCheck size={18} /> {t(bill ? bm.saveBill : bm.addBill)}
           </Button>
         </div>
       )}

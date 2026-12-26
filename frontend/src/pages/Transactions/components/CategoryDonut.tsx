@@ -3,6 +3,8 @@ import type { PaletteId } from '../../../types/prefs';
 import { brl, brlShort } from '../../../utils/format';
 import { OTHER_SLICE_ID, catColor } from '../transactionUtils';
 import styles from '../Transactions.module.css';
+import { useT } from '../../../i18n';
+import { txMsg as tm } from '../../../i18n/messages/transactions';
 
 export interface CategoryDonutProps {
   /** Pares [id da categoria, valor gasto], já ordenados (veja topCategories). */
@@ -15,15 +17,16 @@ export interface CategoryDonutProps {
 
 /** Rosca com as maiores categorias do mês. A legenda repete os números (a cor não é a única informação). */
 export function CategoryDonut({ data, total, palette, dark }: CategoryDonutProps) {
+  const t = useT();
   // Onde cada fatia começa (soma das anteriores, em %)
   const starts = data.map((_, i) => (total ? (data.slice(0, i).reduce((s, [, v]) => s + v, 0) / total) * 100 : 0));
   const colorOf = (id: string) => (id === OTHER_SLICE_ID ? 'var(--muted)' : catColor(id, palette, dark));
-  const labelOf = (id: string) => (id === OTHER_SLICE_ID ? 'Outras' : categoryById(id).label);
+  const labelOf = (id: string) => (id === OTHER_SLICE_ID ? t(tm.otherSlice) : categoryById(id).label);
   const short = brlShort(total);
 
   return (
     <div className={styles.donut}>
-      <svg viewBox="0 0 42 42" role="img" aria-label={`Saiu ${brl(total)} no mês`}>
+      <svg viewBox="0 0 42 42" role="img" aria-label={t(tm.donut, { value: brl(total) })}>
         <circle cx="21" cy="21" r="15.9" fill="none" stroke="var(--track)" strokeWidth="5.2" />
         {data.map(([id, v], i) => {
           const p = total ? (v / total) * 100 : 0;
@@ -42,7 +45,7 @@ export function CategoryDonut({ data, total, palette, dark }: CategoryDonutProps
           );
         })}
         <text x="21" y="19.6" textAnchor="middle" className={styles.donutSmall}>
-          Saiu
+          {t(tm.donutCenter)}
         </text>
         <text x="21" y="25" textAnchor="middle" className={styles.donutBig}>
           {short}

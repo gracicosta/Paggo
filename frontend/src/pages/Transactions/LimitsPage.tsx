@@ -33,14 +33,16 @@ import {
 import txStyles from './Transactions.module.css';
 import styles from './Limits.module.css';
 import { Button } from '../../components/ui/Button';
+import { tr, useT, type Msg } from '../../i18n';
+import { limitsMsg as lm, txCommonMsg as tc, txMsg as tm } from '../../i18n/messages/transactions';
 
 const FADE = 0.3;
 const fadeIn = (i: number) => fade(i, FADE);
 
-const PLAN_LIMIT_MSG = `No plano grátis são limites em até ${FREE_CATEGORY_LIMITS} categorias. Remova um limite ou conheça o Premium (${PREMIUM_PRICE}/mês).`;
+const planLimitMsg = () => tr(lm.planLimit, { n: FREE_CATEGORY_LIMITS, price: PREMIUM_PRICE });
 
 type Filter = 'todos' | 'alerta' | 'estourados';
-const FILTER_LABEL: Record<Filter, string> = { todos: 'Todos', alerta: 'Em alerta', estourados: 'Estourados' };
+const FILTER_LABEL: Record<Filter, Msg> = { todos: lm.filterAll, alerta: lm.filterWarn, estourados: lm.filterOver };
 const FILTER_STATUS: Record<Filter, LimitStatus[]> = { todos: ['ok', 'warn', 'bad'], alerta: ['warn'], estourados: ['bad'] };
 
 /** Janela do celular: escolher categoria nova ou editar um limite. */
@@ -63,6 +65,7 @@ export interface LimitsPageProps {
  * O gasto vem das transações (useMonthFinance) e os limites do perfil (FinanceContext).
  */
 export function LimitsPage({ month, palette, dark, onViewChange }: LimitsPageProps) {
+  const t = useT();
   const { transactions } = useTransactions();
   const { categoryBudgets: profileBudgets, saveCategoryBudgets } = useFinance();
   const { keys, categoryBudgets, byCategory } = useMonthFinance(month);
@@ -100,18 +103,18 @@ export function LimitsPage({ month, palette, dark, onViewChange }: LimitsPagePro
     // "Novo" = a categoria ainda não tinha limite (ela pode existir com limite 0, criada por um lançamento)
     const isNew = !profileBudgets.some((b) => b.id === id && b.limit > 0);
     if (isNew && limitsFull) {
-      setToast(PLAN_LIMIT_MSG);
+      setToast(planLimitMsg());
       setDialog(null);
       return;
     }
     saveCategoryBudgets(withLimit(profileBudgets, id, limit));
-    setToast(`Limite de ${categoryById(id).label} ${isNew ? 'criado' : 'salvo'}: ${brlInt(limit)} por mês.`);
+    setToast(t(isNew ? lm.created : lm.savedMsg, { name: categoryById(id).label, value: brlInt(limit) }));
     setDialog(null);
   };
 
   const removeLimit = (id: string) => {
     saveCategoryBudgets(withLimit(profileBudgets, id, 0));
-    setToast(`Limite de ${categoryById(id).label} removido.`);
+    setToast(t(lm.removed, { name: categoryById(id).label }));
     setSelectedId(null);
     setDialog(null);
   };
@@ -121,18 +124,18 @@ export function LimitsPage({ month, palette, dark, onViewChange }: LimitsPagePro
     const to = profileBudgets.find((b) => b.id === toId);
     if (!from || !to) return;
     saveCategoryBudgets(withLimit(withLimit(profileBudgets, fromId, from.limit - amount), toId, to.limit + amount));
-    setToast(`${brlInt(amount)} foram de ${categoryById(fromId).label} para ${categoryById(toId).label}.`);
+    setToast(t(lm.moved, { value: brlInt(amount), from: categoryById(fromId).label, to: categoryById(toId).label }));
   };
 
   const newLimit = () => {
     if (limitsFull) {
-      setToast(PLAN_LIMIT_MSG);
+      setToast(planLimitMsg());
       return;
     }
     if (sideEditor() && free.length) setSelectedId(free[0].id);
     else setDialog({ mode: 'pick' });
   };
-  const openPicker = () => (limitsFull ? setToast(PLAN_LIMIT_MSG) : setDialog({ mode: 'pick' }));
+  const openPicker = () => (limitsFull ? setToast(planLimitMsg()) : setDialog({ mode: 'pick' }));
 
   const editorFor = (id: string, inDialog: boolean) => {
     const current = profileBudgets.find((b) => b.id === id && b.limit > 0);
@@ -159,12 +162,12 @@ export function LimitsPage({ month, palette, dark, onViewChange }: LimitsPagePro
     <main className={txStyles.page} style={{ fontSize: `${font.fontSizePx}px` }}>
       <motion.section {...fadeIn(0)} className={txStyles.head}>
         <div>
-          <h1 className={txStyles.title}>Limites por categoria</h1>
-          <p className={txStyles.subtitle}>Quanto você combinou gastar em cada coisa em {keys.name}, e quanto já foi.</p>
+          <h1 className={txStyles.title}>{t(lm.title)}</h1>
+          <p className={txStyles.subtitle}>{t(lm.subtitle, { month: keys.name })}</p>
         </div>
         <div className={txStyles.cta}>
           <Button variant="primary" onClick={newLimit}>
-            <LuPlus size={18} /> Novo limite
+            <LuPlus size={18} /> {t(lm.newLimit)}
           </Button>
         </div>
       </motion.section>
@@ -172,45 +175,45 @@ export function LimitsPage({ month, palette, dark, onViewChange }: LimitsPagePro
       <ViewTabs view="limites" onChange={onViewChange} />
 
       {/* ---------- Resumo ---------- */}
-      <section className={txStyles.kpis} aria-label={`Resumo dos limites de ${keys.name}`}>
-        <SummaryCard title="Usado do total" icon={LuWallet} hero value={brl(totals.spent)} className={txStyles.kpi} motionProps={fadeIn(1)}>
+      <section className={txStyles.kpis} aria-label={t(lm.summaryOf, { month: keys.name })}>
+        <SummaryCard title={t(lm.used)} icon={LuWallet} hero value={brl(totals.spent)} className={txStyles.kpi} motionProps={fadeIn(1)}>
           <span className={styles.meter} aria-hidden="true">
             <span style={{ width: `${Math.min(100, totals.used * 100)}%` }} />
           </span>
           <Pill tone="hero">
-            {Math.round(totals.used * 100)}% de {brlInt(totals.limit)}
-            {days > 0 && ` · ${days === 1 ? 'último dia' : `faltam ${days} dias`}`}
+            {t(lm.usedPct, { pct: Math.round(totals.used * 100), value: brlInt(totals.limit) })}
+            {days > 0 && ` · ${days === 1 ? t(lm.lastDay) : t(lm.daysLeft, { n: days })}`}
           </Pill>
         </SummaryCard>
-        <SummaryCard title="Ainda dá para gastar" icon={LuWallet} tone="ok" value={brl(totals.left)} className={txStyles.kpi} motionProps={fadeIn(2)}>
-          <Pill tone="ok">{days > 0 ? `≈ ${brlInt(totals.left / days)} por dia` : `Sobrou em ${keys.name}`}</Pill>
+        <SummaryCard title={t(lm.canSpend)} icon={LuWallet} tone="ok" value={brl(totals.left)} className={txStyles.kpi} motionProps={fadeIn(2)}>
+          <Pill tone="ok">{days > 0 ? t(lm.perDayApprox, { value: brlInt(totals.left / days) }) : t(lm.leftIn, { month: keys.name })}</Pill>
         </SummaryCard>
         <SummaryCard
-          title="Perto do limite"
+          title={t(lm.near)}
           icon={LuZap}
           tone="warn"
-          value={`${totals.warn.length} ${totals.warn.length === 1 ? 'categoria' : 'categorias'}`}
+          value={totals.warn.length === 1 ? t(lm.oneCategory) : t(lm.categories, { n: totals.warn.length })}
           className={txStyles.kpi}
           motionProps={fadeIn(3)}
         >
-          <Pill tone={totals.warn.length ? 'warn' : 'ok'}>{totals.warn.length ? 'Passaram de 80%' : 'Nenhuma passou de 80%'}</Pill>
+          <Pill tone={totals.warn.length ? 'warn' : 'ok'}>{t(totals.warn.length ? lm.passed80 : lm.none80)}</Pill>
         </SummaryCard>
         <SummaryCard
-          title="Estourou"
+          title={t(lm.over)}
           icon={LuTrendingDown}
           tone="bad"
-          value={`${totals.over.length} ${totals.over.length === 1 ? 'categoria' : 'categorias'}`}
+          value={totals.over.length === 1 ? t(lm.oneCategory) : t(lm.categories, { n: totals.over.length })}
           className={txStyles.kpi}
           motionProps={fadeIn(4)}
         >
           {totals.over.length ? (
             <Pill tone="bad">
               {totals.over[0].label}
-              {totals.over[0].left < -0.5 && ` · ${brlInt(-totals.over[0].left)} acima`}
-              {totals.over.length > 1 && ` e mais ${totals.over.length - 1}`}
+              {totals.over[0].left < -0.5 && ` · ${t(lm.above, { value: brlInt(-totals.over[0].left) })}`}
+              {totals.over.length > 1 && ` ${t(lm.andMore, { n: totals.over.length - 1 })}`}
             </Pill>
           ) : (
-            <Pill tone="ok">Nenhuma. Boa!</Pill>
+            <Pill tone="ok">{t(lm.noneOver)}</Pill>
           )}
         </SummaryCard>
       </section>
@@ -219,8 +222,8 @@ export function LimitsPage({ month, palette, dark, onViewChange }: LimitsPagePro
         {/* ---------- Lista de limites ---------- */}
         <motion.section {...fadeIn(5)} className={`${txStyles.card} ${styles.limits}`} aria-labelledby="limits-title">
           <header className={styles.limitsHead}>
-            <h2 id="limits-title">Seus limites de {keys.name}</h2>
-            <div className={txStyles.seg} role="radiogroup" aria-label="Mostrar">
+            <h2 id="limits-title">{t(lm.yourLimits, { month: keys.name })}</h2>
+            <div className={txStyles.seg} role="radiogroup" aria-label={t(tm.show)}>
               {(Object.keys(FILTER_LABEL) as Filter[]).map((f) => (
                 <button
                   key={f}
@@ -230,19 +233,19 @@ export function LimitsPage({ month, palette, dark, onViewChange }: LimitsPagePro
                   className={filter === f ? txStyles.segOn : ''}
                   onClick={() => setFilter(f)}
                 >
-                  {FILTER_LABEL[f]}
+                  {t(FILTER_LABEL[f])}
                 </button>
               ))}
             </div>
-            <ul className={styles.legendInline} aria-label="Cores das barras">
+            <ul className={styles.legendInline} aria-label={t(lm.barColors)}>
               <li>
-                <i className={styles.fillOk} /> Até 79%
+                <i className={styles.fillOk} /> {t(lm.upTo79)}
               </li>
               <li>
-                <i className={styles.fillWarn} /> 80% a 100%
+                <i className={styles.fillWarn} /> {t(lm.from80)}
               </li>
               <li>
-                <i className={styles.fillBad} /> Passou do limite
+                <i className={styles.fillBad} /> {t(lm.pastLimit)}
               </li>
             </ul>
           </header>
@@ -255,11 +258,7 @@ export function LimitsPage({ month, palette, dark, onViewChange }: LimitsPagePro
             </ul>
           ) : (
             <p className={`${txStyles.muted} ${styles.emptyFilter}`}>
-              {rows.length
-                ? filter === 'alerta'
-                  ? 'Nenhuma categoria entre 80% e 100% do limite.'
-                  : 'Nenhuma categoria estourou o limite. Boa!'
-                : 'Você ainda não tem limites. Crie o primeiro no botão abaixo.'}
+              {t(rows.length ? (filter === 'alerta' ? lm.emptyWarn : lm.emptyOver) : lm.emptyNone)}
             </p>
           )}
 
@@ -269,15 +268,14 @@ export function LimitsPage({ month, palette, dark, onViewChange }: LimitsPagePro
                 <LuPlus size={19} />
               </span>
               <span>
-                Criar limite para outra categoria
+                {t(lm.createOther)}
                 <small>{free.map((c) => c.label).join(', ')}</small>
               </span>
             </button>
           )}
           {limitsFull && free.length > 0 && (
             <p className={`${txStyles.muted} ${styles.emptyFilter}`}>
-              Plano grátis: limites em até {FREE_CATEGORY_LIMITS} categorias. Para criar outro, remova um limite ou conheça o
-              Premium ({PREMIUM_PRICE}/mês).
+              {t(lm.freePlan, { n: FREE_CATEGORY_LIMITS, price: PREMIUM_PRICE })}
             </p>
           )}
         </motion.section>
@@ -287,7 +285,7 @@ export function LimitsPage({ month, palette, dark, onViewChange }: LimitsPagePro
           {selected && (
             <motion.section {...fadeIn(6)} className={`${txStyles.card} ${styles.editorCard}`} aria-labelledby="editor-title">
               <header className={txStyles.cardHead}>
-                <h2 id="editor-title">{selectedIsNew ? 'Novo limite' : 'Editar limite'}</h2>
+                <h2 id="editor-title">{t(selectedIsNew ? lm.newLimit : lm.editLimit)}</h2>
                 <span className={txStyles.badge}>{categoryById(selected).label}</span>
               </header>
               {editorFor(selected, false)}
@@ -297,10 +295,10 @@ export function LimitsPage({ month, palette, dark, onViewChange }: LimitsPagePro
           {canCreate && (
             <motion.section {...fadeIn(7)} className={`${txStyles.card} ${styles.newCard}`} aria-labelledby="new-title">
               <header className={txStyles.cardHead}>
-                <h2 id="new-title">Novo limite</h2>
-                <span className={txStyles.badge}>2 toques</span>
+                <h2 id="new-title">{t(lm.newLimit)}</h2>
+                <span className={txStyles.badge}>{t(lm.twoTaps)}</span>
               </header>
-              <p className={txStyles.muted}>Escolha uma categoria que ainda não tem limite e diga o valor.</p>
+              <p className={txStyles.muted}>{t(lm.pickHint)}</p>
               <NewLimitPicker categories={free} palette={palette} dark={dark} onPick={openEditor} />
             </motion.section>
           )}
@@ -311,24 +309,24 @@ export function LimitsPage({ month, palette, dark, onViewChange }: LimitsPagePro
         </aside>
       </div>
 
-      <div className={txStyles.a11y} role="group" aria-label="Tamanho da letra">
-        Tamanho da letra:
-        <button type="button" onClick={() => font.changeFont(-1)} disabled={!font.canDecrease} aria-label="Diminuir letra">
+      <div className={txStyles.a11y} role="group" aria-label={t(tc.fontSize)}>
+        {t(tc.fontSizeColon)}
+        <button type="button" onClick={() => font.changeFont(-1)} disabled={!font.canDecrease} aria-label={t(tc.fontDown)}>
           A−
         </button>
-        <button type="button" onClick={() => font.changeFont(1)} disabled={!font.canIncrease} aria-label="Aumentar letra">
+        <button type="button" onClick={() => font.changeFont(1)} disabled={!font.canIncrease} aria-label={t(tc.fontUp)}>
           A+
         </button>
       </div>
 
       {/* Celular e tablet: novo limite pelo botão "+" */}
-      <button type="button" className={txStyles.fab} onClick={openPicker} aria-label="Novo limite">
+      <button type="button" className={txStyles.fab} onClick={openPicker} aria-label={t(lm.newLimit)}>
         <LuPlus size={28} />
       </button>
 
       {dialog?.mode === 'pick' && (
-        <Modal title="Novo limite" onClose={() => setDialog(null)}>
-          <p className={`${txStyles.muted} ${styles.dialogText}`}>Escolha a categoria:</p>
+        <Modal title={t(lm.newLimit)} onClose={() => setDialog(null)}>
+          <p className={`${txStyles.muted} ${styles.dialogText}`}>{t(lm.pickCategory)}</p>
           <NewLimitPicker
             categories={free}
             palette={palette}
@@ -343,7 +341,7 @@ export function LimitsPage({ month, palette, dark, onViewChange }: LimitsPagePro
 
       {dialog?.mode === 'edit' && (
         <Modal
-          title={profileBudgets.some((b) => b.id === dialog.id && b.limit > 0) ? 'Editar limite' : 'Novo limite'}
+          title={t(profileBudgets.some((b) => b.id === dialog.id && b.limit > 0) ? lm.editLimit : lm.newLimit)}
           onClose={() => setDialog(null)}
         >
           {editorFor(dialog.id, true)}

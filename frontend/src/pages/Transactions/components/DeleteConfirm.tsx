@@ -4,6 +4,8 @@ import type { Transaction } from '../../../types/transactions';
 import { brl } from '../../../utils/format';
 import styles from '../Transactions.module.css';
 import { Button } from '../../../components/ui/Button';
+import { useT } from '../../../i18n';
+import { txCommonMsg as tc, txMsg as tm } from '../../../i18n/messages/transactions';
 
 export interface DeleteConfirmProps {
   transaction: Transaction;
@@ -12,23 +14,24 @@ export interface DeleteConfirmProps {
 }
 
 /** "Excluir esta transação?" O foco começa no Cancelar, para ninguém apagar sem querer. */
-export function DeleteConfirm({ transaction: t, onConfirm, onCancel }: DeleteConfirmProps) {
+export function DeleteConfirm({ transaction: tx, onConfirm, onCancel }: DeleteConfirmProps) {
+  const t = useT();
   return (
-    <Modal title="Excluir esta transação?" role="alertdialog" size="sm" onClose={onCancel}>
+    <Modal title={t(tm.deleteTitle)} role="alertdialog" size="sm" onClose={onCancel}>
       <div className={styles.confirm}>
         <div className={styles.confirmItem}>
-          <b>{t.description}</b>
-          <span className={t.kind === 'receita' ? styles.amountIn : ''}>
-            {t.kind === 'receita' ? '+' : '−'} {brl(t.amount)}
+          <b>{tx.description}</b>
+          <span className={tx.kind === 'receita' ? styles.amountIn : ''}>
+            {tx.kind === 'receita' ? '+' : '−'} {brl(tx.amount)}
           </span>
         </div>
-        <p className={styles.muted}>O saldo e os gráficos do mês vão ser atualizados.</p>
+        <p className={styles.muted}>{t(tm.deleteNote)}</p>
         <div className={styles.formActions}>
           <Button variant="ghost" onClick={onCancel} data-autofocus>
-            Cancelar
+            {t(tc.cancel)}
           </Button>
           <Button variant="danger" onClick={onConfirm}>
-            <LuTrash2 size={17} /> Excluir
+            <LuTrash2 size={17} /> {t(tc.delete)}
           </Button>
         </div>
       </div>

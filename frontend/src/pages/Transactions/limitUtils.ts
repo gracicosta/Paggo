@@ -2,6 +2,8 @@ import { EXPENSE_CATEGORIES, categoryById } from '../../data/transactionCategori
 import type { CategoryBudgetItem } from '../../types/auth';
 import type { Transaction } from '../../types/transactions';
 import { parseIsoMonth, toIsoMonth } from '../../utils/dates';
+import type { Msg } from '../../i18n';
+import { limitsMsg } from '../../i18n/messages/transactions';
 
 /**
  * Contas da aba "Limites do mês" (doc 5.5, LIM-RF01 a RF04).
@@ -15,7 +17,7 @@ export const WARN_AT = 0.8;
 
 export const limitStatus = (used: number): LimitStatus => (used > 1 ? 'bad' : used >= WARN_AT ? 'warn' : 'ok');
 
-export const STATUS_LABEL: Record<LimitStatus, string> = { ok: 'Tranquilo', warn: 'Atenção', bad: 'Estourou' };
+export const STATUS_LABEL: Record<LimitStatus, Msg> = { ok: limitsMsg.statusOk, warn: limitsMsg.statusWarn, bad: limitsMsg.statusBad };
 
 /** Símbolo junto da cor, para quem não distingue as cores. */
 export const STATUS_SYMBOL: Record<LimitStatus, string> = { ok: '✓', warn: '!', bad: '✕' };

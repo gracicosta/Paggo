@@ -28,6 +28,8 @@ import { useTransactionFilters } from './hooks/useTransactionFilters';
 import { closestLimit, dayLabel, impulseComparison, topCategories } from './transactionUtils';
 import styles from './Transactions.module.css';
 import { Button } from '../../components/ui/Button';
+import { useT } from '../../i18n';
+import { txCommonMsg as tc, txMsg as tm } from '../../i18n/messages/transactions';
 
 type FormState = { mode: 'new'; kind: TransactionKind } | { mode: 'edit'; tx: Transaction } | null;
 type Toast = { text: string; undo?: Transaction };
@@ -51,6 +53,7 @@ export interface TransactionsPageProps {
  * Esta tela só monta as peças: filtros em hooks/, linhas e modais em components/, contas em transactionUtils.
  */
 export function TransactionsPage({ month, palette, dark, onViewChange }: TransactionsPageProps) {
+  const t = useT();
   const { transactions, addTransaction, updateTransaction, removeTransaction, restoreTransaction, refreshRemote } = useTransactions();
   const { fixedBills } = useFinance();
   // Mesmos números do Dashboard (uma fonte só): o que muda aqui aparece lá na hora
@@ -91,7 +94,7 @@ export function TransactionsPage({ month, palette, dark, onViewChange }: Transac
     e.target.value = '';
     if (!file) return;
     if (isDemoSession()) {
-      setToast({ text: 'A conta de demonstração é somente leitura — crie uma conta sua para importar extratos.' });
+      setToast({ text: t(tm.demoReadOnly) });
       return;
     }
     try {
@@ -106,10 +109,14 @@ export function TransactionsPage({ month, palette, dark, onViewChange }: Transac
         const { y, m } = parseIsoMonth(k);
         return monthName(new Date(y, m, 1));
       };
-      const where = months.length > 1 ? `de ${label(months[0]!)} a ${label(months[months.length - 1]!)}` : `em ${label(months[0]!)}`;
-      setToast({ text: `${res.imported} transações importadas ${where} — navegue pelos meses no topo.` });
+      setToast({
+        text:
+          months.length > 1
+            ? t(tm.importedRange, { n: res.imported, from: label(months[0]!), to: label(months[months.length - 1]!) })
+            : t(tm.importedMonth, { n: res.imported, month: label(months[0]!) }),
+      });
     } catch (err) {
-      setToast({ text: err instanceof Error ? err.message : 'Não consegui ler esse extrato.' });
+      setToast({ text: err instanceof Error ? err.message : t(tm.importFailed) });
     }
   };
 
@@ -147,13 +154,12 @@ export function TransactionsPage({ month, palette, dark, onViewChange }: Transac
 
   // ---------- Ações ----------
   const save = (input: TransactionInput) => {
-    const kindWord = input.kind === 'receita' ? 'Receita' : 'Despesa';
     if (form?.mode === 'edit') {
       updateTransaction(form.tx.id, input);
-      setToast({ text: 'Alterações salvas.' });
+      setToast({ text: t(tm.saved) });
     } else {
       addTransaction(input);
-      setToast({ text: `${kindWord} de ${brl(input.amount)} salva.` });
+      setToast({ text: t(input.kind === 'receita' ? tm.incomeSaved : tm.expenseSaved, { value: brl(input.amount) }) });
     }
     setForm(null);
   };
@@ -161,7 +167,7 @@ export function TransactionsPage({ month, palette, dark, onViewChange }: Transac
   const confirmDelete = () => {
     if (!toDelete) return;
     removeTransaction(toDelete.id);
-    setToast({ text: `"${toDelete.description}" foi excluída.`, undo: toDelete });
+    setToast({ text: t(tm.deleted, { name: toDelete.description }), undo: toDelete });
     setToDelete(null);
   };
 
@@ -172,8 +178,8 @@ export function TransactionsPage({ month, palette, dark, onViewChange }: Transac
     <main className={styles.page} style={{ fontSize: `${font.fontSizePx}px` }}>
       <motion.section {...fadeIn(0)} className={styles.head}>
         <div>
-          <h1 className={styles.title}>Transações</h1>
-          <p className={styles.subtitle}>Tudo que entrou e saiu em {keys.name}, organizado por dia.</p>
+          <h1 className={styles.title}>{t(tm.title)}</h1>
+          <p className={styles.subtitle}>{t(tm.subtitle, { month: keys.name })}</p>
         </div>
         <div className={styles.txMenu} ref={moreRef}>
           <button
@@ -184,12 +190,12 @@ export function TransactionsPage({ month, palette, dark, onViewChange }: Transac
             aria-haspopup="menu"
             aria-expanded={moreOpen}
             aria-controls="transacoes-mais"
-            aria-label="Mais opções: baixar ou importar lançamentos"
+            aria-label={t(tm.moreOptions)}
           >
             <LuEllipsisVertical size={20} aria-hidden="true" />
           </button>
           {moreOpen && (
-            <div id="transacoes-mais" ref={moreMenuRef} className={styles.txMenuList} role="menu" aria-label="Mais opções" onKeyDown={onMoreKey}>
+            <div id="transacoes-mais" ref={moreMenuRef} className={styles.txMenuList} role="menu" aria-label={t(tm.moreMenu)} onKeyDown={onMoreKey}>
               <button
                 type="button"
                 role="menuitem"
@@ -199,7 +205,7 @@ export function TransactionsPage({ month, palette, dark, onViewChange }: Transac
                   exportCsv();
                 }}
               >
-                <LuDownload size={18} aria-hidden="true" /> Baixar lançamentos do mês
+                <LuDownload size={18} aria-hidden="true" /> {t(tm.download)}
               </button>
               <button
                 type="button"
@@ -210,7 +216,7 @@ export function TransactionsPage({ month, palette, dark, onViewChange }: Transac
                   fileRef.current?.click();
                 }}
               >
-                <LuUpload size={18} aria-hidden="true" /> Importar extrato do banco
+                <LuUpload size={18} aria-hidden="true" /> {t(tm.importBank)}
               </button>
             </div>
           )}
@@ -221,34 +227,34 @@ export function TransactionsPage({ month, palette, dark, onViewChange }: Transac
             className={styles.btnIncome}
             onClick={() => setForm({ mode: 'new', kind: 'receita' })}
           >
-            <LuPlus size={18} /> Nova receita
+            <LuPlus size={18} /> {t(tm.newIncome)}
           </Button>
           <Button variant="primary" onClick={() => setForm({ mode: 'new', kind: 'despesa' })}>
-            <LuMinus size={18} /> Nova despesa
+            <LuMinus size={18} /> {t(tm.newExpense)}
           </Button>
-          <Button variant="secondary" onClick={exportCsv} title="Baixar CSV das transações">
-            <LuDownload size={17} /> Exportar
+          <Button variant="secondary" onClick={exportCsv} title={t(tm.exportTitle)}>
+            <LuDownload size={17} /> {t(tm.export)}
           </Button>
           <Button
             variant="secondary"
             onClick={() => fileRef.current?.click()}
-            title="Importar extrato OFX ou CSV do banco"
+            title={t(tm.importTitle)}
           >
-            <LuUpload size={17} /> Importar
+            <LuUpload size={17} /> {t(tm.import)}
           </Button>
-          <input ref={fileRef} type="file" accept=".ofx,.csv,text/csv" hidden onChange={importFile} aria-label="Arquivo de extrato" />
+          <input ref={fileRef} type="file" accept=".ofx,.csv,text/csv" hidden onChange={importFile} aria-label={t(tm.statementFile)} />
         </div>
       </motion.section>
 
       <ViewTabs view="lancamentos" onChange={onViewChange} />
 
       {/* ---------- Resumo (mesmos cartões do Dashboard) ---------- */}
-      <section className={styles.kpis} aria-label={`Resumo de ${keys.name}`}>
+      <section className={styles.kpis} aria-label={t(tm.summaryOf, { month: keys.name })}>
         <BalanceCard summary={summary} className={styles.kpi} motionProps={fadeIn(1)} />
         <IncomeCard summary={summary} className={styles.kpi} motionProps={fadeIn(2)} />
         <ExpenseCard summary={summary} className={styles.kpi} motionProps={fadeIn(3)} />
         <SummaryCard
-          title="Gasto por impulso"
+          title={t(tm.impulse)}
           icon={LuZap}
           tone="warn"
           value={brl(impulseTotal)}
@@ -258,13 +264,11 @@ export function TransactionsPage({ month, palette, dark, onViewChange }: Transac
           <SummaryNote>
             {impulses.length ? (
               <>
-                <b>
-                  {impulses.length} {impulses.length === 1 ? 'compra' : 'compras'}
-                </b>{' '}
-                no mês. {impulseCompare ?? `É ${pct(totalOut ? impulseTotal / totalOut : 0)} de tudo que saiu.`}
+                <b>{impulses.length === 1 ? t(tm.onePurchase) : t(tm.purchases, { n: impulses.length })}</b> {t(tm.inMonth)}{' '}
+                {impulseCompare ?? t(tm.shareOfOut, { pct: pct(totalOut ? impulseTotal / totalOut : 0) })}
               </>
             ) : (
-              'Nenhuma compra por impulso neste mês. Boa!'
+              t(tm.noImpulse)
             )}
           </SummaryNote>
         </SummaryCard>
@@ -272,11 +276,11 @@ export function TransactionsPage({ month, palette, dark, onViewChange }: Transac
 
       <div className={styles.grid}>
         {/* ---------- Lista ---------- */}
-        <motion.section {...fadeIn(5)} className={`${styles.card} ${styles.list}`} aria-label="Lista de transações">
+        <motion.section {...fadeIn(5)} className={`${styles.card} ${styles.list}`} aria-label={t(tm.list)}>
           <TransactionFilters filters={filters} palette={palette} dark={dark} />
 
           <p className={styles.srOnly} aria-live="polite">
-            {filtered.length} {filtered.length === 1 ? 'transação encontrada' : 'transações encontradas'}
+            {filtered.length === 1 ? t(tm.foundOne) : t(tm.found, { n: filtered.length })}
           </p>
 
           {visibleGroups.map((g) => (
@@ -309,18 +313,16 @@ export function TransactionsPage({ month, palette, dark, onViewChange }: Transac
               </span>
               {anyFilter ? (
                 <>
-                  <b>Nada encontrado com esses filtros.</b>
+                  <b>{t(tm.nothingFound)}</b>
                   <button type="button" className={styles.link} onClick={filters.clearFilters}>
-                    Limpar filtros
+                    {t(tm.clearFilters)}
                   </button>
                 </>
               ) : (
                 <>
-                  <b>Nenhuma transação em {keys.name}.</b>
+                  <b>{t(tm.noneIn, { month: keys.name })}</b>
                   <span>
-                    {showingOtherMonth
-                      ? 'Escolha outro mês no topo ou registre a primeira.'
-                      : 'Quando você anotar um gasto ou uma receita, ele aparece aqui. Nada é lançado sozinho.'}
+                    {t(showingOtherMonth ? tm.otherMonth : tm.emptyHint)}
                   </span>
                 </>
               )}
@@ -329,7 +331,7 @@ export function TransactionsPage({ month, palette, dark, onViewChange }: Transac
 
           {hasMore && (
             <button type="button" className={styles.more} onClick={filters.showMore}>
-              Ver transações mais antigas <FiChevronDown size={17} />
+              {t(tm.older)} <FiChevronDown size={17} />
             </button>
           )}
         </motion.section>
@@ -338,8 +340,8 @@ export function TransactionsPage({ month, palette, dark, onViewChange }: Transac
         <aside className={styles.side}>
           <motion.section {...fadeIn(6)} className={`${styles.card} ${styles.quick}`} aria-labelledby="quick-title">
             <header className={styles.cardHead}>
-              <h2 id="quick-title">Registro rápido</h2>
-              <span className={styles.badge}>3 toques</span>
+              <h2 id="quick-title">{t(tm.quick)}</h2>
+              <span className={styles.badge}>{t(tm.threeTaps)}</span>
             </header>
             <TransactionForm
               variant="quick"
@@ -347,32 +349,32 @@ export function TransactionsPage({ month, palette, dark, onViewChange }: Transac
               dark={dark}
               onSave={(input) => {
                 addTransaction(input);
-                setToast({ text: `${input.kind === 'receita' ? 'Receita' : 'Despesa'} de ${brl(input.amount)} salva.` });
+                setToast({ text: t(input.kind === 'receita' ? tm.incomeSaved : tm.expenseSaved, { value: brl(input.amount) }) });
               }}
             />
           </motion.section>
 
           <motion.section {...fadeIn(7)} className={`${styles.card} ${styles.where}`} aria-labelledby="where-title">
             <header className={styles.cardHead}>
-              <h2 id="where-title">Para onde foi o dinheiro</h2>
+              <h2 id="where-title">{t(tm.where)}</h2>
               <span className={styles.linkStatic}>{keys.name[0].toUpperCase() + keys.name.slice(1)}</span>
             </header>
             {byCategory.length ? (
               <CategoryDonut data={byCategory} total={spentTotal} palette={palette} dark={dark} />
             ) : (
-              <p className={styles.muted}>Quando você registrar despesas, o gráfico aparece aqui.</p>
+              <p className={styles.muted}>{t(tm.whereEmpty)}</p>
             )}
             {limitAlert && limitAlert.used >= 0.8 && <LimitAlertNote alert={limitAlert} />}
           </motion.section>
         </aside>
       </div>
 
-      <div className={styles.a11y} role="group" aria-label="Tamanho da letra">
-        Tamanho da letra:
-        <button type="button" onClick={() => font.changeFont(-1)} disabled={!font.canDecrease} aria-label="Diminuir letra">
+      <div className={styles.a11y} role="group" aria-label={t(tc.fontSize)}>
+        {t(tc.fontSizeColon)}
+        <button type="button" onClick={() => font.changeFont(-1)} disabled={!font.canDecrease} aria-label={t(tc.fontDown)}>
           A−
         </button>
-        <button type="button" onClick={() => font.changeFont(1)} disabled={!font.canIncrease} aria-label="Aumentar letra">
+        <button type="button" onClick={() => font.changeFont(1)} disabled={!font.canIncrease} aria-label={t(tc.fontUp)}>
           A+
         </button>
       </div>
@@ -380,12 +382,12 @@ export function TransactionsPage({ month, palette, dark, onViewChange }: Transac
       {/* Celular e tablet: o registro rápido abre por este botão (com nome, à esquerda do assistente, #53) */}
       <button type="button" className={styles.fab} onClick={() => setForm({ mode: 'new', kind: 'despesa' })}>
         <LuPlus size={24} aria-hidden="true" />
-        Novo lançamento
+        {t(tm.fab)}
       </button>
 
       {form && (
         <Modal
-          title={form.mode === 'edit' ? 'Editar transação' : form.kind === 'receita' ? 'Nova receita' : 'Nova despesa'}
+          title={t(form.mode === 'edit' ? tm.editTx : form.kind === 'receita' ? tm.newIncome : tm.newExpense)}
           onClose={() => setForm(null)}
         >
           <TransactionForm
@@ -406,7 +408,7 @@ export function TransactionsPage({ month, palette, dark, onViewChange }: Transac
                 setForm(null);
               }}
             >
-              <LuTrash2 size={16} /> Excluir esta transação
+              <LuTrash2 size={16} /> {t(tm.deleteThis)}
             </button>
           )}
         </Modal>
@@ -422,7 +424,7 @@ export function TransactionsPage({ month, palette, dark, onViewChange }: Transac
             toast.undo
               ? () => {
                   restoreTransaction(toast.undo!);
-                  setToast({ text: 'Transação de volta.' });
+                  setToast({ text: t(tm.restored) });
                 }
               : undefined
           }
