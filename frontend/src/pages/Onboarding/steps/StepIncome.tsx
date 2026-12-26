@@ -7,10 +7,12 @@ import { formatNumber } from '../../../utils/format';
 import { useT } from '../../../i18n';
 import { Rich } from '../../../i18n/Rich';
 import { incomeStepMsg as m } from '../../../i18n/messages/onboarding';
+import { useFitColumns } from '../../../hooks/useFitColumns';
 
 /** Passo 3 (obrigatório): renda do mês, de onde vem e o dia em que cai. */
 export const StepIncome: React.FC<StepProps & { showError: boolean }> = ({ state, update, prefs, showError }) => {
   const t = useT();
+  const sourcesRef = useFitColumns<HTMLDivElement>();
   const text = state.income ? formatNumber(state.income) : '';
   const bad = showError && state.income <= 0;
 
@@ -62,7 +64,7 @@ export const StepIncome: React.FC<StepProps & { showError: boolean }> = ({ state
         <legend className={o.secT}>
           <Rich msg={m.sources} tags={{ em: (x) => <em>{x}</em> }} />
         </legend>
-        <div className={`${o.g3} ${o.srcGrid}`}>
+        <div ref={sourcesRef} className={`${o.g3} ${o.srcGrid}`}>
           {INCOME_SOURCES.map((src) => {
             const on = state.incomeSources.includes(src.id);
             return (

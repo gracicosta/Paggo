@@ -16,6 +16,7 @@ import o from '../Onboarding.module.css';
 import { useT } from '../../../i18n';
 import { Rich } from '../../../i18n/Rich';
 import { billsStepMsg as m, onbMsg } from '../../../i18n/messages/onboarding';
+import { useFitColumns } from '../../../hooks/useFitColumns';
 
 /** Valor para o campo: 39.9 → "39,90" ("39.90" em inglês), 900 → "900" */
 const moneyText = (v: number) =>
@@ -87,6 +88,8 @@ function cleanMoney(raw: string) {
 /** Passo 4 (opcional): contas da casa e assinaturas (3 no plano grátis). */
 export const StepBills: React.FC<StepProps> = ({ state, update, prefs, openPremium }) => {
   const t = useT();
+  const billsRef = useFitColumns<HTMLDivElement>();
+  const subsRef = useFitColumns<HTMLDivElement>();
   const [customOpen, setCustomOpen] = useState(false);
   const [customName, setCustomName] = useState('');
   const [customValue, setCustomValue] = useState('');
@@ -142,7 +145,7 @@ export const StepBills: React.FC<StepProps> = ({ state, update, prefs, openPremi
         <h3 className={o.secT} id="onb-bills">
           <Rich msg={m.house} tags={{ em: (x) => <em>{x}</em> }} />
         </h3>
-        <div className={o.bills}>
+        <div ref={billsRef} className={o.bills}>
           {[...HOUSE_BILLS, ...customBills].map((item) => (
             <ItemCard
               key={item.id}
@@ -221,7 +224,7 @@ export const StepBills: React.FC<StepProps> = ({ state, update, prefs, openPremi
             </span>
           </span>
         </h3>
-        <div className={o.bills}>
+        <div ref={subsRef} className={o.bills}>
           {SUBSCRIPTIONS.map((item) => {
             const picked = state.subscriptions.find((p) => p.id === item.id);
             return (
