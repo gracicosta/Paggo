@@ -1154,6 +1154,16 @@ button.card:active:not(:disabled) {
   flex: none;
 }
 
+/* Letra grande no celular: o botão "Ver Premium" desce de linha em vez de passar da tela (#75).
+   Com base 0, o texto ocupa o que sobra e só empurra o botão quando a palavra mais longa não cabe. */
+.prem {
+  flex-wrap: wrap;
+}
+
+.prem > span {
+  flex: 1 1 0;
+}
+
 .prem b {
   color: var(--text);
 }

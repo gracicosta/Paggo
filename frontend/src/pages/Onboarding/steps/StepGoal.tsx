@@ -18,10 +18,12 @@ import { formatNumber } from '../../../utils/format';
 import { useT } from '../../../i18n';
 import { Rich } from '../../../i18n/Rich';
 import { goalStepMsg as m } from '../../../i18n/messages/onboarding';
+import { useFitColumns } from '../../../hooks/useFitColumns';
 
 /** Passo 6 (opcional): primeira meta, quanto precisa e em quanto tempo. */
 export const StepGoal: React.FC<StepProps> = ({ state, update, prefs }) => {
   const t = useT();
+  const goalsRef = useFitColumns<HTMLDivElement>();
   const goal = GOALS.find((g) => g.id === state.goalId);
   const { leftover, goalMonthly } = monthSummary(state);
   const [cMain, , , cNeg] = chartColors(prefs);
@@ -43,7 +45,7 @@ export const StepGoal: React.FC<StepProps> = ({ state, update, prefs }) => {
       <StepTitle>{t(m.title)}</StepTitle>
       <p className={o.sub}>{t(m.sub)}</p>
 
-      <div className={o.goals} role="group" aria-label={t(m.type)}>
+      <div ref={goalsRef} className={o.goals} role="group" aria-label={t(m.type)}>
         {GOALS.map((g) => {
           const on = state.goalId === g.id;
           return (
