@@ -14,6 +14,9 @@ import { fade } from '../../components/animations/fade';
 import styles from './Dashboard.module.css';
 import w from './WelcomeCard.module.css';
 import { Button } from '../../components/ui/Button';
+import { tr, useT } from '../../i18n';
+import { welcomeCardMsg as wm } from '../../i18n/messages/dashboard';
+import { categoryMsg } from '../../i18n/messages/categories';
 
 /** O que a pessoa já respondeu no cartão, por conta (fica só neste navegador). */
 interface WelcomeState {
@@ -26,8 +29,8 @@ interface WelcomeState {
 /** "Aluguel", "Aluguel e Luz", "Aluguel, Luz e Netflix", "Aluguel, Luz e mais 2". */
 function joinNames(names: string[]) {
   if (names.length <= 1) return names[0] ?? '';
-  if (names.length <= 3) return `${names.slice(0, -1).join(', ')} e ${names[names.length - 1]}`;
-  return `${names.slice(0, 2).join(', ')} e mais ${names.length - 2}`;
+  if (names.length <= 3) return tr(wm.and, { list: names.slice(0, -1).join(', '), last: names[names.length - 1] });
+  return tr(wm.andMore, { list: names.slice(0, 2).join(', '), n: names.length - 2 });
 }
 
 /**
@@ -49,6 +52,7 @@ export function WelcomeCard({
   onNewTransaction?: () => void;
   onOpenBills?: () => void;
 }) {
+  const t = useT();
   const { user } = useAuth();
   const { fixedBills, subscriptions } = useFinance();
   const { transactions, addTransaction } = useTransactions();
@@ -91,8 +95,11 @@ export function WelcomeCard({
   const dueNames = [...dueBills.map((b) => b.title), ...dueSubs.map((s) => s.name)];
   const dueTotal = dueBills.reduce((a, b) => a + b.value, 0) + dueSubs.reduce((a, s) => a + s.price, 0);
   const dueDays = [...new Set([...dueBills.map((b) => b.dueDay), ...dueSubs.map((s) => s.dueDay)])];
-  const dueVerb = dueNames.length === 1 ? 'Venceu' : 'Venceram';
-  const dueText = dueDays.length === 1 ? `${dueVerb} no dia ${dueDays[0]}. Já pagou?` : `${dueVerb} neste mês. Já pagou?`;
+  const one = dueNames.length === 1;
+  const dueText =
+    dueDays.length === 1
+      ? t(one ? wm.dueOneDay : wm.dueManyOneDay, { day: dueDays[0] })
+      : t(one ? wm.dueOneMonth : wm.dueManyMonth);
 
   // 3) Primeiro gasto do dia a dia (o que não é boleto nem assinatura)
   const hasDailyExpense = thisMonth.some(
@@ -106,7 +113,7 @@ export function WelcomeCard({
       kind: 'receita',
       amount: salary,
       date: payday ? dayInMonth(payday) : toIsoDate(now),
-      description: 'Salário',
+      description: tr(categoryMsg.salario),
       category: 'salario',
       method: 'deposito',
       impulse: false,
@@ -131,11 +138,11 @@ export function WelcomeCard({
     <motion.section {...fade(1)} className={`${styles.card} ${w.card}`} aria-labelledby="welcome-title">
       <div className={w.head}>
         <div className={w.intro}>
-          <span className={w.kicker}>Seu primeiro mês no Paggo</span>
+          <span className={w.kicker}>{t(wm.kicker)}</span>
           <h2 id="welcome-title" className={w.title}>
-            Vamos começar pelo que já aconteceu em {monthLower}
+            {t(wm.title, { month: monthLower })}
           </h2>
-          <p className={w.lead}>O saldo só conta o que você confirmar. Nada é lançado sozinho.</p>
+          <p className={w.lead}>{t(wm.lead)}</p>
         </div>
         <Button
           variant="secondary"
@@ -143,7 +150,7 @@ export function WelcomeCard({
           className={`${styles.ctaBtn} ${w.later}`}
           onClick={() => remember({ hiddenMonth: monthKey })}
         >
-          Fazer depois
+          {t(wm.later)}
         </Button>
       </div>
 
@@ -155,9 +162,9 @@ export function WelcomeCard({
             </span>
             <div className={w.text}>
               <strong>
-                Salário de {monthLower} · <span className={w.money}>{brl(salary)}</span>
+                {t(wm.salary, { month: monthLower })} · <span className={w.money}>{brl(salary)}</span>
               </strong>
-              <span>{payday ? `Você disse que recebe no dia ${payday}. Já caiu na conta?` : 'Já caiu na conta este mês?'}</span>
+              <span>{payday ? t(wm.salaryPayday, { day: payday }) : t(wm.salaryAsk)}</span>
             </div>
             <div className={w.actions}>
               <Button
@@ -165,18 +172,18 @@ export function WelcomeCard({
                 size="sm"
                 className={styles.ctaBtn}
                 onClick={confirmSalary}
-                aria-label={`Recebi o salário de ${monthLower}`}
+                aria-label={t(wm.receivedLabel, { month: monthLower })}
               >
-                <LuCheck size={17} aria-hidden="true" /> Recebi
+                <LuCheck size={17} aria-hidden="true" /> {t(wm.received)}
               </Button>
               <Button
                 variant="secondary"
                 size="sm"
                 className={styles.ctaBtn}
                 onClick={() => remember({ salaryLaterMonth: monthKey })}
-                aria-label="Ainda não recebi o salário"
+                aria-label={t(wm.notYetLabel)}
               >
-                Ainda não
+                {t(wm.notYet)}
               </Button>
             </div>
           </li>
@@ -199,9 +206,9 @@ export function WelcomeCard({
                 size="sm"
                 className={styles.ctaBtn}
                 onClick={confirmBills}
-                aria-label={`Já paguei ${joinNames(dueNames)}`}
+                aria-label={t(wm.paidLabel, { names: joinNames(dueNames) })}
               >
-                <LuCheck size={17} aria-hidden="true" /> Já paguei
+                <LuCheck size={17} aria-hidden="true" /> {t(wm.paid)}
               </Button>
               {dueNames.length > 1 && onOpenBills && (
                 <Button
@@ -209,9 +216,9 @@ export function WelcomeCard({
                   size="sm"
                   className={styles.ctaBtn}
                   onClick={onOpenBills}
-                  aria-label="Ver as contas uma por uma"
+                  aria-label={t(wm.oneByOneLabel)}
                 >
-                  Ver uma por uma
+                  {t(wm.oneByOne)}
                 </Button>
               )}
             </div>
@@ -224,13 +231,13 @@ export function WelcomeCard({
               <LuPencil size={20} />
             </span>
             <div className={w.text}>
-              <strong>Anote um gasto de hoje</strong>
-              <span>Mercado, ônibus, farmácia… Leva 3 toques.</span>
+              <strong>{t(wm.firstExpense)}</strong>
+              <span>{t(wm.firstExpenseText)}</span>
             </div>
             {onNewTransaction && (
               <div className={w.actions}>
                 <Button variant="secondary" size="sm" className={styles.ctaBtn} onClick={onNewTransaction}>
-                  + Nova transação
+                  {t(wm.newTransaction)}
                 </Button>
               </div>
             )}

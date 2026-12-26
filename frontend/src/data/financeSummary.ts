@@ -1,6 +1,8 @@
 import type { CategoryBudgetItem } from '../types/auth';
 import type { Transaction } from '../types/transactions';
 import { monthKeys, monthsShort, parseIsoMonth, parseMonthLabel, toIsoMonth } from '../utils/dates';
+import { tr } from '../i18n';
+import { dashMsg } from '../i18n/messages/dashboard';
 
 export const sumAmounts = (list: Transaction[]) => list.reduce((s, t) => s + t.amount, 0);
 
@@ -101,8 +103,8 @@ export function summarizeMonth(transactions: Transaction[], budgets: CategoryBud
     inProgress,
     /** Explicação da comparação, para o title/tooltip dos selos. */
     vsPrevHint: inProgress
-      ? `Comparado com ${keys.prevName} do dia 1 ao dia ${today.getDate()}, o mesmo período deste mês`
-      : `Comparado com ${keys.prevName} inteiro`,
+      ? tr(dashMsg.hintPartial, { month: keys.prevName, day: today.getDate() })
+      : tr(dashMsg.hintFull, { month: keys.prevName }),
     monthTx,
     incomes,
     expenses,

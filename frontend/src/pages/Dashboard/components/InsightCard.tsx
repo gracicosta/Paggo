@@ -8,6 +8,9 @@ import { brl } from '../../../utils/format';
 import { monthYear, parseIsoMonth } from '../../../utils/dates';
 import { fade } from '../../../components/animations/fade';
 import styles from '../Dashboard.module.css';
+import { useT } from '../../../i18n';
+import { Rich } from '../../../i18n/Rich';
+import { dashMsg as dm } from '../../../i18n/messages/dashboard';
 
 type Goal = ReturnType<typeof useGoals>['totals']['active'][number];
 
@@ -16,6 +19,7 @@ type Goal = ReturnType<typeof useGoals>['totals']['active'][number];
  * "Criar lembrete" manda o lembrete da meta no WhatsApp (Nvoip).
  */
 export function InsightCard({ focusGoal, totalIn }: { focusGoal: Goal | undefined; totalIn: number }) {
+  const t = useT();
   const [reminder, setReminder] = useState<{ state: 'idle' | 'sending' | 'sent' | 'error'; msg: string }>({
     state: 'idle',
     msg: '',
@@ -24,11 +28,11 @@ export function InsightCard({ focusGoal, totalIn }: { focusGoal: Goal | undefine
     setReminder({ state: 'sending', msg: '' });
     try {
       await sendWhatsAppReminderRemote('saving');
-      setReminder({ state: 'sent', msg: 'Lembrete enviado no seu WhatsApp!' });
+      setReminder({ state: 'sent', msg: t(dm.reminderSentMsg) });
     } catch (err) {
       setReminder({
         state: 'error',
-        msg: err instanceof Error ? err.message : 'Não consegui enviar o lembrete agora.',
+        msg: err instanceof Error ? err.message : t(dm.reminderError),
       });
     }
   };
@@ -40,26 +44,30 @@ export function InsightCard({ focusGoal, totalIn }: { focusGoal: Goal | undefine
   return (
     <motion.article {...fade(5)} className={`${styles.card} ${styles.insight}`}>
       <span className={styles.insightTag}>
-        <LuSparkles size={15} /> INSIGHT DA IA
+        <LuSparkles size={15} /> {t(dm.insightTag)}
       </span>
       {focusGoal && focusGoal.perMonth > 0 && focusDeadline ? (
         <p>
-          Guardando <b>{brl(focusGoal.perMonth, 0)}</b> por mês, o cofrinho <b>{focusGoal.title}</b> fica completo em{' '}
-          <b>
-            {monthYear(focusDeadline.m, focusDeadline.y)}
-          </b>
-          .
+          <Rich
+            msg={dm.insightDeadline}
+            vars={{ value: brl(focusGoal.perMonth, 0), goal: focusGoal.title, when: monthYear(focusDeadline.m, focusDeadline.y) }}
+            tags={{ b: (x) => <b>{x}</b> }}
+          />
         </p>
       ) : focusGoal ? (
         <p>
-          Se guardar <b>{brl(noDeadlineSaving, 0)}</b> por mês, o cofrinho <b>{focusGoal.title}</b> fica completo em{' '}
-          <b>
-            {monthsToGoal} {monthsToGoal === 1 ? 'mês' : 'meses'}
-          </b>
-          .
+          <Rich
+            msg={dm.insightNoDeadline}
+            vars={{
+              value: brl(noDeadlineSaving, 0),
+              goal: focusGoal.title,
+              when: monthsToGoal === 1 ? t(dm.oneMonth) : t(dm.months, { n: monthsToGoal }),
+            }}
+            tags={{ b: (x) => <b>{x}</b> }}
+          />
         </p>
       ) : (
-        <p>Todos os seus cofrinhos estão completos. Que tal criar uma nova meta?</p>
+        <p>{t(dm.allGoalsDone)}</p>
       )}
       <button
         type="button"
@@ -67,7 +75,7 @@ export function InsightCard({ focusGoal, totalIn }: { focusGoal: Goal | undefine
         disabled={reminder.state === 'sending'}
         onClick={() => void sendSavingReminder()}
       >
-        {reminder.state === 'sending' ? 'Enviando…' : reminder.state === 'sent' ? 'Lembrete enviado' : 'Criar lembrete'}
+        {t(reminder.state === 'sending' ? dm.sending : reminder.state === 'sent' ? dm.reminderSent : dm.createReminder)}
       </button>
       {reminder.state === 'sent' && <small className={`${styles.insightNote} ${styles.insightNoteOk}`}>{reminder.msg}</small>}
       {reminder.state === 'error' && <small className={`${styles.insightNote} ${styles.insightNoteErr}`} role="alert">{reminder.msg}</small>}
