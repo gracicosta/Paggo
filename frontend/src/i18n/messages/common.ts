@@ -33,5 +33,6 @@ export const commonMsg = {
 
   // Carregando
   loading: { pt: 'Carregando Paggo...', en: 'Loading Paggo...' },
+  loadingPage: { pt: 'Carregando...', en: 'Loading...' },
   opening: { pt: 'Abrindo...', en: 'Opening...' },
 } satisfies Messages;

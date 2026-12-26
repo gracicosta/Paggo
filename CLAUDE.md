@@ -41,6 +41,9 @@ Carlos (38, metas), Seu Roberto (idoso, boletos e acessibilidade), Ana (MEI), Ma
 - CPF e telefone são guardados criptografados (`backend/src/utils/lgpd.ts`). A IA nunca recebe dados pessoais.
 - NÃO mexer no login/conexão com Google: depende só da configuração do Client ID no deploy.
 - Nunca commitar `.env` nem segredos.
+- Texto de tela sempre nos dois idiomas (português e inglês), em `frontend/src/i18n/messages/`:
+  `t(msg)` nos componentes, `tr(msg)` fora deles. O que fica salvo (ids, chaves, mês "Novembro 2026",
+  "Cofrinho: …") continua em português; só a tela traduz. Termos/Privacidade em inglês: `legalContent.en.tsx`.
 
 ## Visual (não reabrir sem pedirem)
 
@@ -69,6 +72,8 @@ Carlos (38, metas), Seu Roberto (idoso, boletos e acessibilidade), Ana (MEI), Ma
   só maiores de 18. Renda é pedida no onboarding, não no cadastro.
 - Onboarding em 7 passos; só a renda é obrigatória.
 - Acessibilidade grátis para todos: modo escuro, paletas para daltônicos, A-/A+, Aa.
+- Idiomas: português e inglês. Abre no idioma do navegador (outros idiomas abrem em português);
+  troca no rodapé das telas de entrada e em Configurações.
   Tema, tamanho da letra, tipo de letra e paleta ficam na tela de Configurações (engrenagem do topo).
 
 ## Antes de dizer que está pronto
