@@ -129,20 +129,22 @@ export const LegalPage: React.FC<LegalPageProps> = ({ route, onSwitchDoc, onClos
             <button type="button" className={styles.backLink} onClick={onClose}>
               <LuArrowLeft size={18} aria-hidden="true" /> {t(lm.back)}
             </button>
-            {(['termos', 'privacidade'] as LegalDoc[]).map((d) => (
-              <a
-                key={d}
-                href={legalHref(d)}
-                className={`${styles.tab} ${d === doc ? styles.tabOn : ''}`}
-                aria-current={d === doc ? 'page' : undefined}
-                onClick={(e) => {
-                  e.preventDefault();
-                  if (d !== doc) onSwitchDoc(d);
-                }}
-              >
-                {docs[d].label}
-              </a>
-            ))}
+            <span className={styles.docTabs}>
+              {(['termos', 'privacidade'] as LegalDoc[]).map((d) => (
+                <a
+                  key={d}
+                  href={legalHref(d)}
+                  className={`${styles.tab} ${d === doc ? styles.tabOn : ''}`}
+                  aria-current={d === doc ? 'page' : undefined}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    if (d !== doc) onSwitchDoc(d);
+                  }}
+                >
+                  {docs[d].label}
+                </a>
+              ))}
+            </span>
           </nav>
         </div>
         <div className={styles.a11y}>

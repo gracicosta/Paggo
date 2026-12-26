@@ -149,7 +149,8 @@
   width: auto;
 }
 
-.tabs {
+.tabs,
+.docTabs {
   display: flex;
   gap: 6px;
 }
@@ -561,6 +562,11 @@
   font-size: 1em;
 }
 
+/* E-mail longo (privacidade@paggo.com.br) quebra de linha em vez de passar da tela com letra grande (#78) */
+.itemBody a {
+  overflow-wrap: anywhere;
+}
+
 .itemBody p {
   margin: 0 0 10px;
 }
@@ -873,14 +879,24 @@
     flex-wrap: wrap;
   }
 
+  /* Letra grande (#78): se "Voltar" e as abas não cabem juntos, as duas abas descem para a
+     linha de baixo; se ainda faltar espaço, o nome da aba quebra em duas linhas.
+     Quando cabe tudo, fica igual a antes (uma linha só). */
   .tabs {
     width: 100%;
+    flex-wrap: wrap;
+  }
+
+  .docTabs {
+    flex: 1 1 auto;
   }
 
   .tab {
     flex: 1;
     justify-content: center;
     padding: 9px 8px;
+    white-space: normal;
+    text-align: center;
   }
 
   .backLink {
