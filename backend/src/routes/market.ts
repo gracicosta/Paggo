@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { requireAuth } from '../middleware/auth.js';
 import { enrichMerchant, getCurrencyQuotes, getFinancialNews, getSubscriptionPrices } from '../utils/firecrawl.js';
+import { msg } from '../utils/i18n.js';
 
 /**
  * Dados de mercado para o Dashboard (Firecrawl + cache de 30min).
@@ -40,7 +41,7 @@ export function createMarketRouter(): Router {
       const name = typeof req.query.name === 'string' ? req.query.name : '';
       const info = await enrichMerchant(name);
       if (!info) {
-        res.status(404).json({ error: 'Comerciante não identificado.' });
+        res.status(404).json({ error: msg(res, 'market.merchantNotFound') });
         return;
       }
       res.json(info);

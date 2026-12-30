@@ -58,6 +58,8 @@ model User {
 
   isConfigured       Boolean       @default(false) @map("is_configured")
   plan               UserPlan      @default(free)
+  /** Idioma preferido ("pt" | "en") — guia e-mails e lembretes agendados. */
+  language           String        @default("pt")
   /** E-mail confirmado via link/ticket; contas Google nascem verificadas. */
   emailVerifiedAt    DateTime?     @map("email_verified_at")
 

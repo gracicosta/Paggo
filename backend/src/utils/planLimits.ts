@@ -1,4 +1,5 @@
 import type { UserFinancialProfile } from '../types/domain.js';
+import { msgOf, type Lang } from './i18n.js';
 
 /**
  * Regras do plano grátis (as mesmas do app em frontend/src/data/plans.ts).
@@ -21,15 +22,15 @@ const countActiveGoals = (p: ProfileCounts) =>
  *
  * @returns a mensagem de erro, ou null se pode salvar.
  */
-export function freePlanViolation(current: ProfileCounts, next: ProfileCounts): string | null {
+export function freePlanViolation(current: ProfileCounts, next: ProfileCounts, lang: Lang = 'pt'): string | null {
   if (countLimits(next) > Math.max(FREE_CATEGORY_LIMITS, countLimits(current))) {
-    return `No plano grátis são limites em até ${FREE_CATEGORY_LIMITS} categorias. Remova um limite ou conheça o Premium.`;
+    return msgOf(lang, 'plan.categories', { n: FREE_CATEGORY_LIMITS });
   }
   if (next.subscriptions.length > Math.max(FREE_SUBSCRIPTIONS, current.subscriptions.length)) {
-    return `No plano grátis são até ${FREE_SUBSCRIPTIONS} assinaturas. Remova uma ou conheça o Premium.`;
+    return msgOf(lang, 'plan.subscriptions', { n: FREE_SUBSCRIPTIONS });
   }
   if (countActiveGoals(next) > Math.max(FREE_ACTIVE_GOALS, countActiveGoals(current))) {
-    return `No plano grátis são até ${FREE_ACTIVE_GOALS} cofrinhos em andamento. Conclua uma meta ou conheça o Premium.`;
+    return msgOf(lang, 'plan.goals', { n: FREE_ACTIVE_GOALS });
   }
   return null;
 }

@@ -5,12 +5,14 @@ import type { StoredTransaction, TransactionStore } from '../repositories/transa
 import type { UserStore } from '../repositories/userRepository.js';
 import type { StoredUserRecord } from '../types/domain.js';
 import { chat, generatePlan, type AiContext } from '../utils/ai.js';
+import { langOf, msg, msgOf, zodErrorMap, type Lang } from '../utils/i18n.js';
 import { billStatus, currentMonthKey, isGoalDeposit } from '../utils/dashboard.js';
 import { getCurrencyQuotes, getSubscriptionPrices } from '../utils/firecrawl.js';
 
 
-const chatSchema = z.object({
-  message: z.string().trim().min(1, 'Escreva uma pergunta.').max(500),
+const chatSchema = (lang: Lang) =>
+  z.object({
+  message: z.string().trim().min(1, msgOf(lang, 'validation.question')).max(500),
   history: z
     .array(z.object({ role: z.enum(['user', 'assistant']), text: z.string().max(1000) }))
     .max(12)
@@ -90,18 +92,18 @@ const FREE_CHATS_PER_MONTH = 10;
 /** Uso de IA por pessoa e mês (memória do processo — suficiente para a demo; persistir em Redis/SQL na escala). */
 const aiUsage = new Map<string, { plans: number; chats: number }>();
 
-function consumeAiQuota(userId: string, plan: 'free' | 'premium', kind: 'plan' | 'chat'): string | null {
+function consumeAiQuota(userId: string, plan: 'free' | 'premium', kind: 'plan' | 'chat', lang: Lang = 'pt'): string | null {
   if (plan === 'premium') return null;
   const key = `${userId}:${currentMonthKey()}`;
   const usage = aiUsage.get(key) ?? { plans: 0, chats: 0 };
   if (kind === 'plan') {
     if (usage.plans >= FREE_PLANS_PER_MONTH) {
-      return `No plano grátis é ${FREE_PLANS_PER_MONTH} plano por mês. O Premium libera planos ilimitados.`;
+      return msgOf(lang, 'plan.aiPlan', { n: FREE_PLANS_PER_MONTH });
     }
     usage.plans += 1;
   } else {
     if (usage.chats >= FREE_CHATS_PER_MONTH) {
-      return `No plano grátis são ${FREE_CHATS_PER_MONTH} perguntas por mês. O Premium libera o assistente sem limite.`;
+      return msgOf(lang, 'plan.aiChat', { n: FREE_CHATS_PER_MONTH });
     }
     usage.chats += 1;
   }
@@ -122,16 +124,17 @@ export function createAiRouter(users: UserStore, transactions: TransactionStore)
   router.post('/ai/plan', async (req: AuthenticatedRequest, res, next) => {
     try {
       const userId = userIdOf(req);
-      if (!userId) { res.status(401).json({ error: 'Sessão inválida.' }); return; }
+      if (!userId) { res.status(401).json({ error: msg(res, 'common.invalidSession') }); return; }
       const [user, monthTx] = await Promise.all([
         users.findById(userId),
         transactions.list(userId, currentMonthKey()),
       ]);
-      if (!user) { res.status(404).json({ error: 'Usuário não encontrado.' }); return; }
+      if (!user) { res.status(404).json({ error: msg(res, 'common.userNotFound') }); return; }
       // Conta demo é compartilhada (banca): isenta da cota para nunca "bloquear" no meio da apresentação.
-      const blocked = req.auth?.isDemo ? null : consumeAiQuota(userId, user.plan, 'plan');
+      const lang = langOf(res);
+      const blocked = req.auth?.isDemo ? null : consumeAiQuota(userId, user.plan, 'plan', lang);
       if (blocked) { res.status(403).json({ error: blocked, upgrade: true }); return; }
-      const result = await generatePlan(aiContext(user, monthTx));
+      const result = await generatePlan(aiContext(user, monthTx), lang);
       res.json(result);
     } catch (err) { next(err); }
   });
@@ -140,18 +143,19 @@ export function createAiRouter(users: UserStore, transactions: TransactionStore)
   router.post('/assistant/chat', async (req: AuthenticatedRequest, res, next) => {
     try {
       const userId = userIdOf(req);
-      if (!userId) { res.status(401).json({ error: 'Sessão inválida.' }); return; }
-      const parsed = chatSchema.safeParse(req.body);
+      if (!userId) { res.status(401).json({ error: msg(res, 'common.invalidSession') }); return; }
+      const lang = langOf(res);
+      const parsed = chatSchema(lang).safeParse(req.body, { errorMap: zodErrorMap(lang) });
       if (!parsed.success) {
-        res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Pergunta inválida.' });
+        res.status(400).json({ error: parsed.error.issues[0]?.message ?? msg(res, 'ai.invalidQuestion') });
         return;
       }
       const [user, monthTx] = await Promise.all([
         users.findById(userId),
         transactions.list(userId, currentMonthKey()),
       ]);
-      if (!user) { res.status(404).json({ error: 'Usuário não encontrado.' }); return; }
-      const blocked = req.auth?.isDemo ? null : consumeAiQuota(userId, user.plan, 'chat');
+      if (!user) { res.status(404).json({ error: msg(res, 'common.userNotFound') }); return; }
+      const blocked = req.auth?.isDemo ? null : consumeAiQuota(userId, user.plan, 'chat', lang);
       if (blocked) { res.status(403).json({ error: blocked, upgrade: true }); return; }
 
       const ctx = aiContext(user, monthTx);
@@ -173,7 +177,7 @@ export function createAiRouter(users: UserStore, transactions: TransactionStore)
         /* mercado fora do ar não impede a resposta */
       }
 
-      const result = await chat(parsed.data.message, ctx, parsed.data.history);
+      const result = await chat(parsed.data.message, ctx, parsed.data.history, lang);
       res.json(result);
     } catch (err) { next(err); }
   });

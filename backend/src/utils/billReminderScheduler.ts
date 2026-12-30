@@ -4,6 +4,7 @@ import type { StoredUserRecord } from '../types/domain.js';
 import { decryptSensitive } from './lgpd.js';
 import { sendMail } from './mailer.js';
 import { nvoipConfigured, sendWhatsAppTemplate } from './nvoip.js';
+import { msgOf } from './i18n.js';
 import { billReminderText, firstName, saoPauloTodayKey } from './reminders.js';
 
 /**
@@ -30,10 +31,11 @@ export interface BillReminderSenders {
 
 /** E-mail do lembrete: mesmo texto do WhatsApp + saudação e link do app. */
 async function sendBillReminderMail(user: StoredUserRecord, text: string): Promise<void> {
+  const lang = user.language ?? 'pt';
   const sent = await sendMail(
     user.email,
-    'Paggo — seus boletos pedem atenção',
-    `Olá, ${firstName(user.name)}!\n\n${text}\n\nAbra o Paggo: ${env.appUrl}`,
+    msgOf(lang, 'mail.billSubject'),
+    msgOf(lang, 'mail.billBody', { name: firstName(user.name), text, url: env.appUrl }),
   );
   if (!sent) throw new Error('SMTP não configurado.');
 }
@@ -69,7 +71,7 @@ export async function runBillReminderTick(
   for (const user of candidates) {
     try {
       if (user.billReminderSentOn === todayKey) { skipped++; continue; }
-      const text = billReminderText(user);
+      const text = billReminderText(user, user.language ?? 'pt');
       if (!text) { skipped++; continue; }
 
       // Prefere WhatsApp (imediato, no celular); e-mail cobre quem não cadastrou telefone.

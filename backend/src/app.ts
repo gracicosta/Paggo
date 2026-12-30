@@ -14,8 +14,10 @@ import { createAiRouter } from './routes/ai.js';
 import { createMarketRouter } from './routes/market.js';
 import { createRemindersRouter } from './routes/reminders.js';
 import { authRateLimit } from './middleware/rateLimit.js';
+import { lang } from './middleware/lang.js';
 import { requestLog } from './middleware/requestLog.js';
 import { sessionCookieForWeb } from './middleware/sessionCookie.js';
+import { msg } from './utils/i18n.js';
 
 export function createApp(store: UserStore, transactions: TransactionStore = new InMemoryTransactionStore()) {
   const app = express();
@@ -33,6 +35,7 @@ export function createApp(store: UserStore, transactions: TransactionStore = new
   );
   app.use(express.json({ limit: '1mb' }));
   app.use(requestLog);
+  app.use(lang);
 
   app.use('/api', createHealthRouter(store));
   app.use('/api/auth', authRateLimit, sessionCookieForWeb, createAuthRouter(store));
@@ -47,7 +50,7 @@ export function createApp(store: UserStore, transactions: TransactionStore = new
   app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
     void _next;
     console.error('[paggo-backend]', err);
-    res.status(500).json({ error: 'Erro interno no servidor.' });
+    res.status(500).json({ error: msg(res, 'common.internalError') });
   });
 
   return app;

@@ -1,4 +1,5 @@
 import type { NextFunction, Request, Response } from 'express';
+import { msg } from '../utils/i18n.js';
 
 /**
  * Rate limit simples em memória (janela deslizante por IP+rota).
@@ -29,7 +30,7 @@ export function rateLimit(options: {
     bucket.stamps = bucket.stamps.filter((t) => now - t < windowMs);
     if (bucket.stamps.length >= max) {
       res.set('Retry-After', String(Math.ceil((windowMs - (now - bucket.stamps[0])) / 1000)));
-      res.status(429).json({ error: 'Muitas tentativas. Tente de novo em instantes.' });
+      res.status(429).json({ error: msg(res, 'session.tooMany') });
       return;
     }
     bucket.stamps.push(now);

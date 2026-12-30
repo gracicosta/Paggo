@@ -19,6 +19,7 @@ import {
 import { encryptSensitive, hashIdentifier, hashPassword, verifyPassword } from '../utils/lgpd.js';
 import { resetPasswordLink, sendMail, verifyEmailLink } from '../utils/mailer.js';
 import { consultCpf } from '../utils/serpro.js';
+import { langOf, msg, msgOf, zodErrorMap, type Lang } from '../utils/i18n.js';
 
 /** CPF: 11 dígitos + dígitos verificadores (rejeita 111.111.111-11 e sequências). */
 function isValidCpf(digits: string): boolean {
@@ -32,31 +33,35 @@ function isValidCpf(digits: string): boolean {
   return check(10) && check(11);
 }
 
-const registerSchema = z.object({
-  name: z.string().trim().min(3, 'Informe seu nome completo.'),
-  email: z.string().trim().email('E-mail inválido.').transform((v) => v.toLowerCase()),
-  password: z.string().optional().default(''),
-  cpf: z.string().transform((v) => v.replace(/\D/g, '')).refine(isValidCpf, 'CPF inválido.'),
-  birthDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Data de nascimento inválida.'),
-  termsAcceptedAt: z.string().datetime().optional(),
-  provider: z.enum(['email', 'google']).default('email'),
-  /** Ticket emitido por /auth/google — obrigatório para provider 'google'. */
-  signupToken: z.string().optional(),
-});
+const registerSchema = (lang: Lang) =>
+  z.object({
+    name: z.string().trim().min(3, msgOf(lang, 'validation.name')),
+    email: z.string().trim().email(msgOf(lang, 'validation.email')).transform((v) => v.toLowerCase()),
+    password: z.string().optional().default(''),
+    cpf: z.string().transform((v) => v.replace(/\D/g, '')).refine(isValidCpf, msgOf(lang, 'validation.cpf')),
+    birthDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, msgOf(lang, 'validation.birthDate')),
+    termsAcceptedAt: z.string().datetime().optional(),
+    provider: z.enum(['email', 'google']).default('email'),
+    /** Ticket emitido por /auth/google — obrigatório para provider 'google'. */
+    signupToken: z.string().optional(),
+  });
 
-const loginSchema = z.object({
-  email: z.string().trim().email('E-mail inválido.').transform((v) => v.toLowerCase()),
-  password: z.string().default(''),
-});
+const loginSchema = (lang: Lang) =>
+  z.object({
+    email: z.string().trim().email(msgOf(lang, 'validation.email')).transform((v) => v.toLowerCase()),
+    password: z.string().default(''),
+  });
 
-const forgotSchema = z.object({
-  email: z.string().trim().email('E-mail inválido.').transform((v) => v.toLowerCase()),
-});
+const forgotSchema = (lang: Lang) =>
+  z.object({
+    email: z.string().trim().email(msgOf(lang, 'validation.email')).transform((v) => v.toLowerCase()),
+  });
 
-const resetSchema = z.object({
-  token: z.string().min(1, 'Link de redefinição inválido.'),
-  password: z.string().min(8, 'A senha precisa ter pelo menos 8 caracteres.'),
-});
+const resetSchema = (lang: Lang) =>
+  z.object({
+    token: z.string().min(1, msgOf(lang, 'validation.resetToken')),
+    password: z.string().min(8, msgOf(lang, 'validation.passwordMin')),
+  });
 
 const googleSchema = z.object({
   idToken: z.string().min(1).optional(),
@@ -76,8 +81,8 @@ interface GoogleProfile {
   sub: string;
 }
 
-const requireClientId = () => {
-  if (!env.googleClientId) throw new Error('Login com Google não configurado neste ambiente.');
+const requireClientId = (lang: Lang) => {
+  if (!env.googleClientId) throw new Error(msgOf(lang, 'google.notConfigured'));
   return env.googleClientId;
 };
 
@@ -85,10 +90,10 @@ const requireClientId = () => {
  * ID token: o endpoint tokeninfo do Google valida assinatura e expiração;
  * aqui conferimos audience (GOOGLE_CLIENT_ID) e e-mail verificado.
  */
-async function verifyGoogleIdToken(idToken: string): Promise<GoogleProfile> {
-  const clientId = requireClientId();
+async function verifyGoogleIdToken(idToken: string, lang: Lang): Promise<GoogleProfile> {
+  const clientId = requireClientId(lang);
   const res = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(idToken)}`);
-  if (!res.ok) throw new Error('Token do Google inválido ou expirado.');
+  if (!res.ok) throw new Error(msgOf(lang, 'google.tokenInvalid'));
   const data = (await res.json()) as {
     aud?: string;
     sub?: string;
@@ -96,40 +101,39 @@ async function verifyGoogleIdToken(idToken: string): Promise<GoogleProfile> {
     email_verified?: string | boolean;
     name?: string;
   };
-  if (data.aud !== clientId) throw new Error('Token do Google emitido para outro aplicativo.');
+  if (data.aud !== clientId) throw new Error(msgOf(lang, 'google.tokenOtherApp'));
   if (data.email_verified !== 'true' && data.email_verified !== true) {
-    throw new Error('A conta Google não tem um e-mail verificado.');
+    throw new Error(msgOf(lang, 'google.emailNotVerified'));
   }
-  if (!data.email || !data.sub) throw new Error('A conta Google não informou um e-mail.');
+  if (!data.email || !data.sub) throw new Error(msgOf(lang, 'google.noEmail'));
   return { email: data.email.toLowerCase(), name: data.name || data.email.split('@')[0], sub: data.sub };
 }
 
 /** Access token: audience conferida pela tokeninfo; perfil lido da userinfo. */
-async function verifyGoogleAccessToken(accessToken: string): Promise<GoogleProfile> {
-  const clientId = requireClientId();
+async function verifyGoogleAccessToken(accessToken: string, lang: Lang): Promise<GoogleProfile> {
+  const clientId = requireClientId(lang);
   const info = await fetch(`https://oauth2.googleapis.com/tokeninfo?access_token=${encodeURIComponent(accessToken)}`);
-  if (!info.ok) throw new Error('Token do Google inválido ou expirado.');
+  if (!info.ok) throw new Error(msgOf(lang, 'google.tokenInvalid'));
   const meta = (await info.json()) as { aud?: string };
-  if (meta.aud !== clientId) throw new Error('Token do Google emitido para outro aplicativo.');
+  if (meta.aud !== clientId) throw new Error(msgOf(lang, 'google.tokenOtherApp'));
 
   const res = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
     headers: { Authorization: `Bearer ${accessToken}` },
   });
-  if (!res.ok) throw new Error('Token do Google inválido ou expirado.');
+  if (!res.ok) throw new Error(msgOf(lang, 'google.tokenInvalid'));
   const data = (await res.json()) as {
     sub?: string;
     email?: string;
     email_verified?: boolean;
     name?: string;
   };
-  if (data.email_verified !== true) throw new Error('A conta Google não tem um e-mail verificado.');
-  if (!data.email || !data.sub) throw new Error('A conta Google não informou um e-mail.');
+  if (data.email_verified !== true) throw new Error(msgOf(lang, 'google.emailNotVerified'));
+  if (!data.email || !data.sub) throw new Error(msgOf(lang, 'google.noEmail'));
   return { email: data.email.toLowerCase(), name: data.name || data.email.split('@')[0], sub: data.sub };
 }
 
 /** Resposta única do cadastro quando o e-mail ou o CPF já tem conta (não diz qual dos dois). */
-export const REGISTER_CONFLICT_MESSAGE =
-  'Não foi possível criar a conta com esses dados. Se você já tem conta no Paggo, entre ou use "Esqueci minha senha".';
+export const REGISTER_CONFLICT_MESSAGE = msgOf('pt', 'auth.registerConflict');
 
 export function createAuthRouter(store: UserStore): Router {
   const router = Router();
@@ -139,15 +143,16 @@ export function createAuthRouter(store: UserStore): Router {
 
   router.post('/register', async (req, res, next) => {
     try {
-      const parsed = registerSchema.safeParse(req.body);
+      const lang = langOf(res);
+      const parsed = registerSchema(lang).safeParse(req.body, { errorMap: zodErrorMap(lang) });
       if (!parsed.success) {
-        res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Dados de cadastro inválidos.' });
+        res.status(400).json({ error: parsed.error.issues[0]?.message ?? msg(res, 'auth.registerInvalid') });
         return;
       }
 
       const data = parsed.data;
       if (data.provider === 'email' && data.password.length < 8) {
-        res.status(400).json({ error: 'A senha precisa ter pelo menos 8 caracteres.' });
+        res.status(400).json({ error: msg(res, 'validation.passwordMin') });
         return;
       }
 
@@ -158,7 +163,7 @@ export function createAuthRouter(store: UserStore): Router {
       let googleSub: string | null = null;
       if (data.provider === 'google') {
         if (!data.signupToken) {
-          res.status(400).json({ error: 'Cadastro com Google exige o ticket emitido pelo login. Entre com Google de novo.' });
+          res.status(400).json({ error: msg(res, 'auth.googleTicketRequired') });
           return;
         }
         try {
@@ -167,7 +172,7 @@ export function createAuthRouter(store: UserStore): Router {
           name = claims.name;
           googleSub = claims.googleSub;
         } catch {
-          res.status(401).json({ error: 'Sessão de cadastro expirada. Entre com Google de novo.' });
+          res.status(401).json({ error: msg(res, 'auth.signupSessionExpired') });
           return;
         }
       }
@@ -176,11 +181,11 @@ export function createAuthRouter(store: UserStore): Router {
       // Sem credenciais ou com o Serpro fora, vale o dígito verificador: o cadastro não trava.
       const serpro = await consultCpf(data.cpf, data.birthDate);
       if (serpro.status === 'not_found') {
-        res.status(400).json({ error: 'CPF e data de nascimento não conferem na Receita Federal. Confere os dados?' });
+        res.status(400).json({ error: msg(res, 'auth.cpfMismatch') });
         return;
       }
       if (serpro.status === 'irregular') {
-        res.status(400).json({ error: 'Esse CPF está com pendência na Receita Federal.' });
+        res.status(400).json({ error: msg(res, 'auth.cpfIrregular') });
         return;
       }
       if (serpro.status === 'unavailable' && env.serproConsumerKey) {
@@ -193,7 +198,7 @@ export function createAuthRouter(store: UserStore): Router {
       const emailTaken = email === DEMO_EMAIL || email === DEMO_ALIAS_EMAIL || Boolean(await store.findByEmail(email));
       const cpfTaken = Boolean(await store.findByCpfHash(cpfHash));
       if (emailTaken || cpfTaken) {
-        res.status(409).json({ error: REGISTER_CONFLICT_MESSAGE });
+        res.status(409).json({ error: msg(res, 'auth.registerConflict') });
         return;
       }
 
@@ -208,6 +213,8 @@ export function createAuthRouter(store: UserStore): Router {
         cpfHash,
         birthDateEncrypted: encryptSensitive(data.birthDate),
         termsAcceptedAt: data.termsAcceptedAt ? new Date(data.termsAcceptedAt) : new Date(),
+        // Idioma do app no momento do cadastro — guia e-mails e lembretes agendados.
+        language: lang,
       });
 
       const token = signSessionToken({ sub: user.id, email: user.email });
@@ -219,9 +226,10 @@ export function createAuthRouter(store: UserStore): Router {
 
   router.post('/login', loginRateLimit, async (req, res, next) => {
     try {
-      const parsed = loginSchema.safeParse(req.body);
+      const lang = langOf(res);
+      const parsed = loginSchema(lang).safeParse(req.body, { errorMap: zodErrorMap(lang) });
       if (!parsed.success) {
-        res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Informe e-mail e senha.' });
+        res.status(400).json({ error: parsed.error.issues[0]?.message ?? msg(res, 'auth.loginInvalid') });
         return;
       }
 
@@ -242,18 +250,18 @@ export function createAuthRouter(store: UserStore): Router {
 
       const found = await store.findByEmail(email);
       if (!found) {
-        res.status(401).json({ error: 'E-mail ou senha incorretos.' });
+        res.status(401).json({ error: msg(res, 'auth.badCredentials') });
         return;
       }
 
       if (found.passwordHash) {
         const valid = await verifyPassword(password, found.passwordHash);
         if (!valid) {
-          res.status(401).json({ error: 'E-mail ou senha incorretos.' });
+          res.status(401).json({ error: msg(res, 'auth.badCredentials') });
           return;
         }
       } else if (found.provider === 'google') {
-        res.status(401).json({ error: 'Essa conta usa login com Google. Clique em "Entrar com Google".' });
+        res.status(401).json({ error: msg(res, 'auth.googleAccount') });
         return;
       }
 
@@ -266,9 +274,10 @@ export function createAuthRouter(store: UserStore): Router {
 
   router.post('/google', async (req, res, next) => {
     try {
-      const parsed = googleSchema.safeParse(req.body);
+      const lang = langOf(res);
+      const parsed = googleSchema.safeParse(req.body, { errorMap: zodErrorMap(lang) });
       if (!parsed.success) {
-        res.status(400).json({ error: 'Envie um accessToken do Google ou um perfil mock habilitado.' });
+        res.status(400).json({ error: msg(res, 'auth.googleMissing') });
         return;
       }
 
@@ -276,9 +285,9 @@ export function createAuthRouter(store: UserStore): Router {
       let profile: GoogleProfile;
 
       if (idToken) {
-        profile = await verifyGoogleIdToken(idToken);
+        profile = await verifyGoogleIdToken(idToken, lang);
       } else if (accessToken) {
-        profile = await verifyGoogleAccessToken(accessToken);
+        profile = await verifyGoogleAccessToken(accessToken, lang);
       } else if (mockProfile && isGoogleMockAllowed()) {
         profile = {
           email: mockProfile.email,
@@ -286,7 +295,7 @@ export function createAuthRouter(store: UserStore): Router {
           sub: mockProfile.sub ?? `mock_google_${mockProfile.email}`,
         };
       } else {
-        res.status(400).json({ error: 'Autenticação mock do Google desabilitada neste ambiente.' });
+        res.status(400).json({ error: msg(res, 'auth.mockDisabled') });
         return;
       }
 
@@ -320,7 +329,7 @@ export function createAuthRouter(store: UserStore): Router {
   router.post('/demo', async (_req, res, next) => {
     try {
       if (!env.enableDemo) {
-        res.status(404).json({ error: 'Modo demonstração desabilitado neste ambiente.' });
+        res.status(404).json({ error: msg(res, 'auth.demoDisabled') });
         return;
       }
       const demo = await store.upsertDemoUser();
@@ -335,14 +344,18 @@ export function createAuthRouter(store: UserStore): Router {
     try {
       const userId = req.auth?.sub;
       if (!userId) {
-        res.status(401).json({ error: 'Sessão inválida.' });
+        res.status(401).json({ error: msg(res, 'common.invalidSession') });
         return;
       }
       const user = await store.findById(userId);
       if (!user) {
-        res.status(404).json({ error: 'Usuário não encontrado.' });
+        res.status(404).json({ error: msg(res, 'common.userNotFound') });
         return;
       }
+      // A pessoa trocou de idioma no app? /auth/me roda no início da sessão —
+      // guarda para os lembretes agendados (WhatsApp/e-mail) saírem na língua certa.
+      const lang = langOf(res);
+      if (user.language !== lang && (await store.saveLanguage(user.id, lang))) user.language = lang;
       res.json({ user: toPublicUser(user) });
     } catch (err) {
       next(err);
@@ -354,17 +367,17 @@ export function createAuthRouter(store: UserStore): Router {
     try {
       const userId = req.auth?.sub;
       if (!userId) {
-        res.status(401).json({ error: 'Sessão inválida.' });
+        res.status(401).json({ error: msg(res, 'common.invalidSession') });
         return;
       }
       // A conta demo é compartilhada entre jurados — nunca pode ser excluída.
       if (req.auth?.isDemo) {
-        res.status(403).json({ error: 'A conta de demonstração não pode ser excluída.' });
+        res.status(403).json({ error: msg(res, 'auth.demoNoDelete') });
         return;
       }
       const user = await store.findById(userId);
       if (!user) {
-        res.status(404).json({ error: 'Usuário não encontrado.' });
+        res.status(404).json({ error: msg(res, 'common.userNotFound') });
         return;
       }
       // Confirmação antes de apagar: conta com senha confere a senha;
@@ -372,19 +385,19 @@ export function createAuthRouter(store: UserStore): Router {
       if (user.passwordHash) {
         const password = String(req.body?.password ?? '');
         if (!password || !(await verifyPassword(password, user.passwordHash))) {
-          res.status(401).json({ error: 'Senha incorreta. Confira e tente de novo.' });
+          res.status(401).json({ error: msg(res, 'auth.wrongPassword') });
           return;
         }
       } else {
         const email = String(req.body?.email ?? '').trim().toLowerCase();
         if (email !== user.email.toLowerCase()) {
-          res.status(400).json({ error: 'Digite seu e-mail para confirmar a exclusão.' });
+          res.status(400).json({ error: msg(res, 'auth.confirmEmailToDelete') });
           return;
         }
       }
       const deleted = await store.deleteUser(userId);
       if (!deleted) {
-        res.status(404).json({ error: 'Usuário não encontrado.' });
+        res.status(404).json({ error: msg(res, 'common.userNotFound') });
         return;
       }
       if (req.rawToken) revokeToken(req.rawToken, tokenExpiryMs(req.rawToken));
@@ -403,31 +416,27 @@ export function createAuthRouter(store: UserStore): Router {
     try {
       const user = req.auth?.sub ? await store.findById(req.auth.sub) : null;
       if (!user) {
-        res.status(401).json({ error: 'Sessão inválida.' });
+        res.status(401).json({ error: msg(res, 'common.invalidSession') });
         return;
       }
       if (user.emailVerified) {
-        res.json({ message: 'E-mail já confirmado.', alreadyVerified: true });
+        res.json({ message: msg(res, 'auth.emailAlreadyVerified'), alreadyVerified: true });
         return;
       }
+      const lang = langOf(res);
       const token = signEmailVerifyToken({ sub: user.id, email: user.email });
       const sent = await sendMail(
         user.email,
-        'Paggo — confirme seu e-mail',
-        `Olá, ${user.name}!
-
-Confirme seu e-mail no Paggo abrindo este link (vale por 24h):
-${verifyEmailLink(token)}
-
-Se não foi você, ignore este e-mail.`,
+        msgOf(lang, 'mail.verifySubject'),
+        msgOf(lang, 'mail.verifyBody', { name: user.name, link: verifyEmailLink(token) }),
       );
       // Em dev/teste sem SMTP o ticket volta no corpo para o fluxo local continuar;
       // em produção (SMTP obrigatório) nunca sai por aqui nem vai para o log.
       if (!sent && devAuthTokensAllowed()) {
-        res.json({ message: 'Link de confirmação gerado.', devVerifyToken: token });
+        res.json({ message: msg(res, 'auth.verifyLinkGenerated'), devVerifyToken: token });
         return;
       }
-      res.json({ message: sent ? 'Enviamos o link de confirmação para seu e-mail.' : 'Link de confirmação gerado.' });
+      res.json({ message: msg(res, sent ? 'auth.verifyLinkSent' : 'auth.verifyLinkGenerated') });
     } catch (err) {
       next(err);
     }
@@ -440,11 +449,11 @@ Se não foi você, ignore este e-mail.`,
       try {
         payload = verifyEmailVerifyToken(String(req.body?.token ?? ''));
       } catch {
-        res.status(400).json({ error: 'Link de confirmação inválido ou expirado.' });
+        res.status(400).json({ error: msg(res, 'auth.verifyLinkInvalid') });
         return;
       }
       if (payload.sub !== req.auth?.sub) {
-        res.status(403).json({ error: 'Este link pertence a outra conta.' });
+        res.status(403).json({ error: msg(res, 'auth.linkOtherAccount') });
         return;
       }
       await store.markEmailVerified(payload.sub);
@@ -468,9 +477,10 @@ Se não foi você, ignore este e-mail.`,
    */
   router.post('/forgot-password', async (req, res, next) => {
     try {
-      const body = forgotSchema.parse(req.body);
+      const lang = langOf(res);
+      const body = forgotSchema(lang).parse(req.body, { errorMap: zodErrorMap(lang) });
       const user = await store.findByEmail(body.email);
-      const generic = { message: 'Se este e-mail existir, enviaremos um link de redefinição.' };
+      const generic = { message: msg(res, 'auth.resetGeneric') };
       if (!user || !user.passwordHash) {
         res.json(generic);
         return;
@@ -478,13 +488,8 @@ Se não foi você, ignore este e-mail.`,
       const resetToken = signPasswordResetToken({ sub: user.id, email: user.email });
       const sent = await sendMail(
         user.email,
-        'Paggo — redefinir sua senha',
-        `Olá, ${user.name}!
-
-Redefina sua senha abrindo este link (vale por 15 min):
-${resetPasswordLink(resetToken)}
-
-Se não foi você, ignore este e-mail — sua senha não muda.`,
+        msgOf(lang, 'mail.resetSubject'),
+        msgOf(lang, 'mail.resetBody', { name: user.name, link: resetPasswordLink(resetToken) }),
       );
       // Dev/teste sem SMTP: ticket no corpo. Produção exige SMTP (env.ts) —
       // o token nunca aparece na resposta nem em log.
@@ -501,17 +506,18 @@ Se não foi você, ignore este e-mail — sua senha não muda.`,
   /** Redefine a senha com ticket assinado de 15 min (uso único prático via janela curta). */
   router.post('/reset-password', async (req, res, next) => {
     try {
-      const body = resetSchema.parse(req.body);
+      const lang = langOf(res);
+      const body = resetSchema(lang).parse(req.body, { errorMap: zodErrorMap(lang) });
       let payload;
       try {
         payload = verifyPasswordResetToken(body.token);
       } catch {
-        res.status(400).json({ error: 'Link de redefinição inválido ou expirado.' });
+        res.status(400).json({ error: msg(res, 'auth.resetLinkInvalid') });
         return;
       }
       const user = await store.findById(payload.sub);
       if (!user || user.email !== payload.email) {
-        res.status(400).json({ error: 'Link de redefinição inválido ou expirado.' });
+        res.status(400).json({ error: msg(res, 'auth.resetLinkInvalid') });
         return;
       }
       const passwordHash = await hashPassword(body.password);

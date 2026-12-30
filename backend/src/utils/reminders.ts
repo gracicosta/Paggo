@@ -1,5 +1,6 @@
 import type { StoredUserRecord, UserFinancialProfile } from '../types/domain.js';
 import { billStatus } from './dashboard.js';
+import { msgOf, type Lang } from './i18n.js';
 
 /**
  * Compartilhado entre a rota POST /reminders/whatsapp (envio manual) e o
@@ -73,26 +74,26 @@ export function billsNeedingAttention(profile: UserFinancialProfile, today = sao
  * Só quantidades — sem títulos nem valores: se o número estiver errado,
  * a mensagem não entrega os dados financeiros de outra pessoa (LGPD).
  */
-export function billReminderText(user: StoredUserRecord): string | null {
+export function billReminderText(user: StoredUserRecord, lang: Lang = 'pt'): string | null {
   const bills = billsNeedingAttention(user.profile);
   if (bills.length === 0) return null;
   const overdue = bills.filter((b) => b.code === 'overdue').length;
   const today = bills.filter((b) => b.code === 'today').length;
   const soon = bills.length - overdue - today;
   const parts: string[] = [];
-  if (overdue) parts.push(`${overdue} ${overdue === 1 ? 'vencido' : 'vencidos'}`);
-  if (today) parts.push(`${today} vence${today === 1 ? '' : 'm'} hoje`);
-  if (soon) parts.push(`${soon} vence${soon === 1 ? '' : 'm'} em poucos dias`);
-  return `Você tem ${bills.length} ${bills.length === 1 ? 'boleto' : 'boletos'} pedindo atenção: ${parts.join(', ')}. Abra o Paggo para conferir.`;
+  if (overdue) parts.push(msgOf(lang, 'rem.partOverdue', { n: overdue }));
+  if (today) parts.push(msgOf(lang, 'rem.partToday', { n: today }));
+  if (soon) parts.push(msgOf(lang, 'rem.partSoon', { n: soon }));
+  return msgOf(lang, 'rem.billSummary', { count: bills.length, parts: parts.join(', ') });
 }
 
 /** Texto da variável {{2}} do template de economia (insight do Dashboard). Só o %. */
-export function savingReminderText(user: StoredUserRecord): string | null {
+export function savingReminderText(user: StoredUserRecord, lang: Lang = 'pt'): string | null {
   const goals = (user.profile.piggyBanks ?? []).filter((g) => g.goalAmount > g.savedAmount);
   if (goals.length === 0) return null;
   const g = goals[0];
   const pct = Math.round((g.savedAmount / g.goalAmount) * 100);
-  return `Sua meta está ${pct}% concluída — um aporte pequeno hoje te deixa mais perto. Abra o Paggo e veja o plano.`;
+  return msgOf(lang, 'rem.savingGoal', { pct });
 }
 
 export { firstName };

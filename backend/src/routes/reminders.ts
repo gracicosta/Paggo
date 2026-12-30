@@ -12,6 +12,7 @@ import {
   savingReminderText,
 } from '../utils/reminders.js';
 import type { StoredUserRecord } from '../types/domain.js';
+import { langOf, msg, msgOf } from '../utils/i18n.js';
 
 /**
  * Lembretes por WhatsApp (Nvoip) + telefone do perfil.
@@ -40,11 +41,11 @@ const CODE_TTL_MS = 10 * 60 * 1000;
 const CODE_MAX_ATTEMPTS = 5;
 const sha256 = (v: string) => createHash('sha256').update(v).digest('hex');
 
-const NO_NVOIP = 'Lembretes por WhatsApp não estão configurados no servidor.';
-const NO_PHONE = 'Cadastre seu WhatsApp no perfil para receber lembretes.';
+/** Erro interno: sem telefone — a resposta usa msg(res, 'rem.noPhone') no idioma do pedido. */
+const ERR_NO_PHONE = 'no_phone';
 
 async function sendReminder(user: StoredUserRecord, templateId: string, text: string): Promise<void> {
-  if (!user.phoneEncrypted) throw new Error(NO_PHONE);
+  if (!user.phoneEncrypted) throw new Error(ERR_NO_PHONE);
   await sendWhatsAppTemplate({
     to: decryptSensitive(user.phoneEncrypted),
     templateId,
@@ -63,7 +64,7 @@ export function createRemindersRouter(store: UserStore): Router {
   router.put('/profile/phone', async (req: AuthenticatedRequest, res, next) => {
     try {
       const userId = userIdOf(req);
-      if (!userId) { res.status(401).json({ error: 'Sessão inválida.' }); return; }
+      if (!userId) { res.status(401).json({ error: msg(res, 'common.invalidSession') }); return; }
 
       const raw = typeof req.body?.phone === 'string' ? req.body.phone : '';
       const trimmed = raw.trim();
@@ -78,7 +79,7 @@ export function createRemindersRouter(store: UserStore): Router {
 
       const digits = normalizePhone(trimmed);
       if (!digits) {
-        res.status(400).json({ error: 'Telefone inválido. Use DDD + número, ex.: (11) 99999-8888.' });
+        res.status(400).json({ error: msg(res, 'rem.phoneInvalid') });
         return;
       }
 
@@ -101,26 +102,26 @@ export function createRemindersRouter(store: UserStore): Router {
           return;
         }
         pendingPhones.delete(userId);
-        res.status(503).json({ error: nvoipConfigured() ? 'Template de WhatsApp não configurado no servidor.' : NO_NVOIP });
+        res.status(503).json({ error: msg(res, nvoipConfigured() ? 'rem.templateMissing' : 'rem.noNvoip') });
         return;
       }
 
       const user = await store.findById(userId);
       if (!user) {
         pendingPhones.delete(userId);
-        res.status(404).json({ error: 'Usuário não encontrado.' });
+        res.status(404).json({ error: msg(res, 'common.userNotFound') });
         return;
       }
       try {
         await sendWhatsAppTemplate({
           to: digits,
           templateId,
-          bodyVariables: [firstName(user.name), `Seu código de confirmação do Paggo: ${code} (vale por 10 min)`],
+          bodyVariables: [firstName(user.name), msgOf(langOf(res), 'rem.whatsappCode', { code })],
         });
       } catch (err) {
         pendingPhones.delete(userId);
         console.error('[reminders] falha ao enviar código:', err instanceof Error ? err.message : err);
-        res.status(502).json({ error: 'Não consegui enviar o código no WhatsApp. Tente de novo em instantes.' });
+        res.status(502).json({ error: msg(res, 'rem.sendCodeFailed') });
         return;
       }
       res.json({ user: toPublicUser(user), pendingVerification: true });
@@ -134,33 +135,33 @@ export function createRemindersRouter(store: UserStore): Router {
   router.post('/profile/phone/verify', async (req: AuthenticatedRequest, res, next) => {
     try {
       const userId = userIdOf(req);
-      if (!userId) { res.status(401).json({ error: 'Sessão inválida.' }); return; }
+      if (!userId) { res.status(401).json({ error: msg(res, 'common.invalidSession') }); return; }
 
       const pending = pendingPhones.get(userId);
       if (!pending) {
-        res.status(400).json({ error: 'Cadastre seu WhatsApp primeiro — aí enviamos o código.' });
+        res.status(400).json({ error: msg(res, 'rem.registerFirst') });
         return;
       }
       if (pending.expiresAt < Date.now()) {
         pendingPhones.delete(userId);
-        res.status(400).json({ error: 'O código venceu. Salve o número de novo para receber outro.' });
+        res.status(400).json({ error: msg(res, 'rem.codeExpired') });
         return;
       }
       pending.attempts += 1;
       if (pending.attempts > CODE_MAX_ATTEMPTS) {
         pendingPhones.delete(userId);
-        res.status(429).json({ error: 'Muitas tentativas. Salve o número de novo para receber outro código.' });
+        res.status(429).json({ error: msg(res, 'rem.tooManyAttempts') });
         return;
       }
       const code = String(req.body?.code ?? '').trim();
       if (sha256(code) !== pending.codeHash) {
-        res.status(400).json({ error: 'Código incorreto. Confira a mensagem no WhatsApp.' });
+        res.status(400).json({ error: msg(res, 'rem.codeWrong') });
         return;
       }
 
       pendingPhones.delete(userId);
       const saved = await store.savePhone(userId, encryptSensitive(pending.digits));
-      if (!saved) { res.status(404).json({ error: 'Usuário não encontrado.' }); return; }
+      if (!saved) { res.status(404).json({ error: msg(res, 'common.userNotFound') }); return; }
       const updated = await store.findById(userId);
       res.json({ user: updated ? toPublicUser(updated) : null, verified: true });
     } catch (err) { next(err); }
@@ -174,30 +175,26 @@ export function createRemindersRouter(store: UserStore): Router {
   router.post('/reminders/whatsapp', async (req: AuthenticatedRequest, res) => {
     try {
       const userId = userIdOf(req);
-      if (!userId) { res.status(401).json({ error: 'Sessão inválida.' }); return; }
-      if (!nvoipConfigured()) { res.status(503).json({ error: NO_NVOIP }); return; }
+      if (!userId) { res.status(401).json({ error: msg(res, 'common.invalidSession') }); return; }
+      if (!nvoipConfigured()) { res.status(503).json({ error: msg(res, 'rem.noNvoip') }); return; }
 
       const user = await store.findById(userId);
-      if (!user) { res.status(404).json({ error: 'Usuário não encontrado.' }); return; }
+      if (!user) { res.status(404).json({ error: msg(res, 'common.userNotFound') }); return; }
       if (!user.phoneEncrypted) {
         const pending = pendingPhones.has(userId);
         res.status(400).json({
-          error: pending ? 'Confirme seu número com o código que enviamos no WhatsApp.' : NO_PHONE,
+          error: msg(res, pending ? 'rem.confirmFirst' : 'rem.noPhone'),
           code: pending ? 'phone_pending' : 'no_phone',
         });
         return;
       }
 
+      const lang = langOf(res);
       const type = req.body?.type;
-      const text = type === 'saving' ? savingReminderText(user) : type === 'bill' ? billReminderText(user) : null;
+      const text = type === 'saving' ? savingReminderText(user, lang) : type === 'bill' ? billReminderText(user, lang) : null;
       if (!text) {
         res.status(400).json({
-          error:
-            type === 'saving'
-              ? 'Nenhuma meta em andamento para lembrar.'
-              : type === 'bill'
-                ? 'Nenhum boleto pedindo atenção neste mês.'
-                : 'Tipo de lembrete inválido (use "bill" ou "saving").',
+          error: msg(res, type === 'saving' ? 'rem.noSavingGoal' : type === 'bill' ? 'rem.noBills' : 'rem.invalidType'),
         });
         return;
       }
@@ -205,22 +202,22 @@ export function createRemindersRouter(store: UserStore): Router {
       const now = Date.now();
       const last = lastManualSend.get(userId) ?? 0;
       if (now - last < MANUAL_COOLDOWN_MS) {
-        res.status(429).json({ error: 'Aguarde um minuto para enviar outro lembrete.' });
+        res.status(429).json({ error: msg(res, 'rem.cooldown') });
         return;
       }
 
       const templateId = type === 'saving' ? env.nvoipTemplateSavingId : env.nvoipTemplateBillId;
-      if (!templateId) { res.status(503).json({ error: 'Template de WhatsApp não configurado no servidor.' }); return; }
+      if (!templateId) { res.status(503).json({ error: msg(res, 'rem.templateMissing') }); return; }
       await sendReminder(user, templateId, text);
       lastManualSend.set(userId, now);
       res.json({ sent: true });
     } catch (err) {
-      if (err instanceof Error && err.message === NO_PHONE) {
-        res.status(400).json({ error: NO_PHONE, code: 'no_phone' });
+      if (err instanceof Error && err.message === ERR_NO_PHONE) {
+        res.status(400).json({ error: msg(res, 'rem.noPhone'), code: 'no_phone' });
         return;
       }
       console.error('[reminders] falha ao enviar WhatsApp:', err instanceof Error ? err.message : err);
-      res.status(502).json({ error: 'Não consegui enviar o lembrete agora. Tente de novo em instantes.' });
+      res.status(502).json({ error: msg(res, 'rem.sendFailed') });
     }
   });
 

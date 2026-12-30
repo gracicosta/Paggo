@@ -85,6 +85,8 @@ export interface PublicAuthUser {
   termsAcceptedAt?: string;
   /** Tem WhatsApp cadastrado para lembretes (o número nunca sai do servidor). */
   hasPhone?: boolean;
+  /** Idioma preferido da pessoa — guia e-mails e lembretes agendados. */
+  language?: 'pt' | 'en';
   /** Telefone mascarado para exibição (ex.: "+55 •••• 1234"). */
   phoneMasked?: string;
   profile: UserFinancialProfile;
