@@ -356,6 +356,18 @@ export function createAuthRouter(store: UserStore): Router {
       // guarda para os lembretes agendados (WhatsApp/e-mail) saírem na língua certa.
       const lang = langOf(res);
       if (user.language !== lang && (await store.saveLanguage(user.id, lang))) user.language = lang;
+      // Premium cancelado cujo período pago já acabou volta para o plano grátis.
+      if (
+        user.plan === 'premium' &&
+        user.premiumAutoRenew === false &&
+        user.premiumRenewsAt &&
+        new Date(user.premiumRenewsAt).getTime() < Date.now() &&
+        (await store.saveBilling(user.id, { plan: 'free', premiumRenewsAt: null, premiumAutoRenew: false }))
+      ) {
+        user.plan = 'free';
+        user.premiumRenewsAt = undefined;
+        user.premiumAutoRenew = false;
+      }
       res.json({ user: toPublicUser(user) });
     } catch (err) {
       next(err);
