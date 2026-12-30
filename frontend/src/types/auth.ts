@@ -25,6 +25,8 @@ export interface CategoryBudgetItem {
   spent: number;
   color: string;
   background: string;
+  /** Ícone escolhido pela pessoa — só nas categorias criadas por ela (#24). */
+  icon?: string;
 }
 
 /** Um depósito (valor positivo) ou uma retirada (valor negativo) num cofrinho. */

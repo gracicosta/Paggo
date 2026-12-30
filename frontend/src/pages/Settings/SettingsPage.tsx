@@ -1,23 +1,46 @@
 import { useState, type KeyboardEvent, type ReactNode } from 'react';
 import { motion } from 'motion/react';
-import { LuBell, LuChevronRight, LuCrown, LuEye, LuLock, LuMoon, LuShield, LuSun, LuWallet } from 'react-icons/lu';
+import { LuBell, LuChevronRight, LuCrown, LuEye, LuLock, LuMoon, LuPencil, LuPlus, LuShield, LuSun, LuTags, LuTrash2, LuWallet } from 'react-icons/lu';
 import { useAuth } from '../../context/AuthContext';
+import { useFinance } from '../../context/FinanceContext';
+import { useTransactions } from '../../context/TransactionsContext';
 import { usePrefs } from '../../hooks/usePrefs';
+import { useCustomCategories } from '../../hooks/useCategories';
 import { isDemoSession } from '../../services/apiClient';
+import {
+  createCustomCategory,
+  deleteCustomCategory,
+  updateCustomCategory,
+  type CustomCategory,
+} from '../../services/categoriesService';
+import { customCategoryIcon } from '../../data/customCategoryIcons';
 import { CHART_PALETTES, FONT_STEPS, FONT_STEP_NAMES, PALETTE_OPTIONS } from '../../constants/palettes';
 import { brl } from '../../utils/format';
 import { legalHref } from '../Legal/legalRoute';
 import { Button } from '../../components/ui/Button';
+import { Modal } from '../../components/ui/Modal';
 import { fade } from '../../components/animations/fade';
+import { CategoryDialog } from '../../components/categories/CategoryDialog';
 import { ProfileDialogs, type ProfileDialog } from '../../components/layout/TopNav/ProfileDialogs';
 import { SelectMenu } from '../../components/ui/SelectMenu';
+import { withLimit } from '../Transactions/limitUtils';
 import { LANGUAGES, setLang, useLang, useT } from '../../i18n';
 import { settingsMsg as m } from '../../i18n/messages/settings';
+import { customMsg } from '../../i18n/messages/categories';
+import { txCommonMsg as tc } from '../../i18n/messages/transactions';
 import { commonMsg } from '../../i18n/messages/common';
 import st from './Settings.module.css';
 import { usePremium } from '../../components/premium/premiumContext';
 import { premiumMsg } from '../../i18n/messages/premium';
-import { CHART_MONTHS, FREE_CATEGORY_LIMITS, FREE_GOALS, FREE_SUBSCRIPTIONS, premiumPrice, userPlan } from '../../data/plans';
+import {
+  CHART_MONTHS,
+  FREE_CATEGORY_LIMITS,
+  FREE_CUSTOM_CATEGORIES,
+  FREE_GOALS,
+  FREE_SUBSCRIPTIONS,
+  premiumPrice,
+  userPlan,
+} from '../../data/plans';
 
 /** Título de cada cartão: ícone, nome e uma linha explicando para que serve. */
 function CardHead({ icon, title, text, id }: { icon: ReactNode; title: string; text: string; id: string }) {
@@ -103,6 +126,49 @@ export function SettingsPage({ dark, onToggleTheme }: { dark: boolean; onToggleT
   const lang = useLang();
   const openPremium = usePremium();
   const premium = userPlan(user) === 'premium';
+
+  // Minhas categorias (#24): criadas pelo "+ Criar" do "Em quê?" — aqui editam e se apagam
+  const customs = useCustomCategories();
+  const { transactions, updateTransaction, refreshRemote } = useTransactions();
+  const { categoryBudgets, saveCategoryBudgets } = useFinance();
+  const [catDialog, setCatDialog] = useState<CustomCategory | 'new' | null>(null);
+  const [catDelete, setCatDelete] = useState<CustomCategory | null>(null);
+  const [catBusy, setCatBusy] = useState(false);
+  const [catError, setCatError] = useState('');
+  const customsFull = !premium && customs.length >= FREE_CUSTOM_CATEGORIES;
+
+  const saveCategory = async (name: string, icon: string) => {
+    setCatBusy(true);
+    setCatError('');
+    try {
+      if (catDialog === 'new') await createCustomCategory(user, name, icon);
+      else if (catDialog) await updateCustomCategory(user, catDialog, { name, icon });
+      setCatDialog(null);
+    } catch (err) {
+      setCatError(err instanceof Error ? err.message : '');
+    } finally {
+      setCatBusy(false);
+    }
+  };
+
+  const removeCategory = async (cat: CustomCategory) => {
+    setCatBusy(true);
+    setCatError('');
+    try {
+      await deleteCustomCategory(user, cat);
+      // O servidor já passou os gastos para "Outros" e apagou o limite — espelha no estado local
+      for (const tx of transactions.filter((t) => t.category === cat.slug)) {
+        updateTransaction(tx.id, { ...tx, category: 'outros' });
+      }
+      saveCategoryBudgets(withLimit(categoryBudgets, cat.slug, 0));
+      refreshRemote();
+      setCatDelete(null);
+    } catch (err) {
+      setCatError(err instanceof Error ? err.message : '');
+    } finally {
+      setCatBusy(false);
+    }
+  };
 
   return (
     <main className={st.page}>
@@ -266,9 +332,78 @@ export function SettingsPage({ dark, onToggleTheme }: { dark: boolean; onToggleT
             </Row>
           </motion.section>
 
+          {/* Minhas categorias (#24): as criadas no "+ Criar" do "Em quê?" — aqui editam e se apagam */}
+          <motion.section {...fade(4)} className={st.card} aria-labelledby="cfg-categorias">
+            <CardHead
+              id="cfg-categorias"
+              icon={<LuTags size={18} />}
+              title={t(m.myCategories)}
+              text={t(m.myCategoriesText)}
+            />
+            {customs.length === 0 && <p className={st.blockText}>{t(customMsg.empty)}</p>}
+            {customs.map((c) => {
+              const Icon = customCategoryIcon(c.icon);
+              return (
+                <div className={st.row} key={c.id}>
+                  <div className={st.rowText}>
+                    <strong className={st.catName}>
+                      <span className={st.catDot} style={{ background: `${c.color}22`, color: c.color }} aria-hidden="true">
+                        <Icon size={15} />
+                      </span>
+                      {c.name}
+                    </strong>
+                  </div>
+                  <div className={st.rowControl}>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      aria-label={t(m.editCategory, { name: c.name })}
+                      onClick={() => {
+                        setCatError('');
+                        setCatDialog(c);
+                      }}
+                    >
+                      <LuPencil size={15} aria-hidden="true" />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      aria-label={t(m.removeCategory, { name: c.name })}
+                      onClick={() => {
+                        setCatError('');
+                        setCatDelete(c);
+                      }}
+                    >
+                      <LuTrash2 size={15} aria-hidden="true" />
+                    </Button>
+                  </div>
+                </div>
+              );
+            })}
+            <div className={st.row}>
+              <div className={st.rowText}>
+                {!premium && (
+                  <span>{t(customMsg.limitHint, { used: customs.length, max: FREE_CUSTOM_CATEGORIES })}</span>
+                )}
+              </div>
+              <div className={st.rowControl}>
+                <Button
+                  variant="secondary"
+                  onClick={() => {
+                    setCatError('');
+                    if (customsFull) openPremium({ msg: premiumMsg.reasonCategories, vars: { n: FREE_CUSTOM_CATEGORIES } });
+                    else setCatDialog('new');
+                  }}
+                >
+                  <LuPlus size={15} aria-hidden="true" /> {t(m.newCategory)}
+                </Button>
+              </div>
+            </div>
+          </motion.section>
+
           {/* Avisos */}
           {!demo && (
-            <motion.section {...fade(4)} className={st.card} aria-labelledby="cfg-avisos">
+            <motion.section {...fade(5)} className={st.card} aria-labelledby="cfg-avisos">
               <CardHead id="cfg-avisos" icon={<LuBell size={18} />} title={t(m.alerts)} text={t(m.alertsText)} />
               <Row
                 label={t(m.whatsapp)}
@@ -283,7 +418,7 @@ export function SettingsPage({ dark, onToggleTheme }: { dark: boolean; onToggleT
           )}
 
           {/* Conta e segurança */}
-          <motion.section {...fade(5)} className={st.card} aria-labelledby="cfg-conta">
+          <motion.section {...fade(6)} className={st.card} aria-labelledby="cfg-conta">
             <CardHead id="cfg-conta" icon={<LuLock size={18} />} title={t(m.account)} text={user?.email ?? ''} />
             {!demo && <LinkRow label={t(m.changePassword)} onClick={() => setDialog('password')} />}
             <LinkRow label={t(m.logout)} onClick={logout} />
@@ -293,7 +428,7 @@ export function SettingsPage({ dark, onToggleTheme }: { dark: boolean; onToggleT
           </motion.section>
 
           {/* Privacidade */}
-          <motion.section {...fade(6)} className={st.card} aria-labelledby="cfg-privacidade">
+          <motion.section {...fade(7)} className={st.card} aria-labelledby="cfg-privacidade">
             <CardHead id="cfg-privacidade" icon={<LuShield size={18} />} title={t(m.privacy)} text={t(m.privacyText)} />
             <LinkRow label={t(commonMsg.termsOfUse)} href={legalHref('termos')} />
             <LinkRow label={t(commonMsg.privacyPolicy)} href={legalHref('privacidade')} />
@@ -302,6 +437,40 @@ export function SettingsPage({ dark, onToggleTheme }: { dark: boolean; onToggleT
       </div>
 
       <ProfileDialogs open={dialog} onClose={() => setDialog(null)} />
+
+      {catDialog && (
+        <CategoryDialog
+          editing={catDialog === 'new' ? undefined : catDialog}
+          busy={catBusy}
+          error={catError}
+          onClose={() => setCatDialog(null)}
+          onSubmit={saveCategory}
+        />
+      )}
+
+      {catDelete && (
+        <Modal
+          role="alertdialog"
+          size="sm"
+          title={t(customMsg.deleteTitle, { name: catDelete.name })}
+          onClose={() => setCatDelete(null)}
+        >
+          <p className={st.blockText}>{t(customMsg.deleteText)}</p>
+          {catError && (
+            <p className={st.danger} role="alert">
+              {catError}
+            </p>
+          )}
+          <div className={st.rowControl} style={{ justifyContent: 'flex-end', display: 'flex', gap: '0.6em' }}>
+            <Button variant="ghost" onClick={() => setCatDelete(null)}>
+              {t(tc.cancel)}
+            </Button>
+            <Button variant="danger" disabled={catBusy} onClick={() => removeCategory(catDelete)}>
+              {t(customMsg.deleteAction)}
+            </Button>
+          </div>
+        </Modal>
+      )}
     </main>
   );
 }

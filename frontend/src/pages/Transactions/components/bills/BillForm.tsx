@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { LuCheck, LuTrash2 } from 'react-icons/lu';
 import type { FixedBillItem } from '../../../../types/auth';
-import { EXPENSE_CATEGORIES } from '../../../../data/transactionCategories';
+import { expenseCategories } from '../../../../data/transactionCategories';
 import { AmountField } from '../../../../components/ui/AmountField';
 import { SelectMenu } from '../../../../components/ui/SelectMenu';
 import { DayField } from './DayField';
@@ -20,8 +20,8 @@ export interface BillFormProps {
   onCancel: () => void;
 }
 
-/** Lido na hora: o nome das categorias segue o idioma. */
-const categoryOptions = () => EXPENSE_CATEGORIES.map((c) => ({ id: c.id, label: c.label, icon: c.icon, color: c.color }));
+/** Lido na hora: o nome das categorias segue o idioma, e as criadas pela pessoa (#24) aparecem junto. */
+const categoryOptions = () => expenseCategories().map((c) => ({ id: c.id, label: c.label, icon: c.icon, color: c.color }));
 
 /** Novo boleto / editar boleto: nome, valor, dia que vence e categoria. */
 export function BillForm({ bill, onSave, onRemove, onCancel }: BillFormProps) {

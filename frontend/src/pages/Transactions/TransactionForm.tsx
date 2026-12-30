@@ -1,17 +1,25 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { LuCheck, LuLandmark, LuPencil, LuPiggyBank, LuSparkles, LuWallet, LuZap } from 'react-icons/lu';
-import { EXPENSE_CATEGORIES, INCOME_CATEGORIES, PAYMENT_METHODS, suggestCategory } from '../../data/transactionCategories';
+import { LuCheck, LuLandmark, LuPencil, LuPiggyBank, LuPlus, LuSparkles, LuWallet, LuZap } from 'react-icons/lu';
+import { PAYMENT_METHODS, suggestCategory } from '../../data/transactionCategories';
+import { FREE_CUSTOM_CATEGORIES, userPlan } from '../../data/plans';
 import { toIsoDate } from '../../utils/dates';
 import type { PaletteId } from '../../types/prefs';
 import type { PaymentMethod, TransactionInput, TransactionKind } from '../../types/transactions';
 import { catColor } from './transactionUtils';
 import { apiRequest } from '../../services/apiClient';
+import { createCustomCategory } from '../../services/categoriesService';
+import { useCategories, useCustomCategories } from '../../hooks/useCategories';
+import { useAuth } from '../../context/AuthContext';
+import { usePremium } from '../../components/premium/premiumContext';
+import { premiumMsg } from '../../i18n/messages/premium';
 import { SelectMenu, type SelectOption } from '../../components/ui/SelectMenu';
 import { DatePicker } from '../../components/ui/DatePicker';
 import { AmountField } from '../../components/ui/AmountField';
+import { CategoryDialog } from '../../components/categories/CategoryDialog';
 import styles from './Transactions.module.css';
 import { Button } from '../../components/ui/Button';
 import { useT } from '../../i18n';
+import { customMsg } from '../../i18n/messages/categories';
 import { txCommonMsg as tc, txMsg as tm } from '../../i18n/messages/transactions';
 
 interface Props {
@@ -29,8 +37,14 @@ interface Props {
 export function TransactionForm({ initial, variant, palette, dark, onSave, onCancel, autoFocus }: Props) {
   const uid = useId();
   const t = useT();
+  const { user } = useAuth();
+  const openPremium = usePremium();
   const amountRef = useRef<HTMLInputElement>(null);
   const editing = initial?.amount !== undefined;
+  // Janela "Nova categoria" (#24), aberta pelo "+ Criar" no fim do "Em quê?"
+  const [catDialog, setCatDialog] = useState(false);
+  const [catBusy, setCatBusy] = useState(false);
+  const [catError, setCatError] = useState('');
 
   const [kind, setKind] = useState<TransactionKind>(initial?.kind ?? 'despesa');
   const [cents, setCents] = useState(() => Math.round((initial?.amount ?? 0) * 100));
@@ -84,7 +98,10 @@ export function TransactionForm({ initial, variant, palette, dark, onSave, onCan
     if (autoFocus) amountRef.current?.focus();
   }, [autoFocus]);
 
-  const categories = kind === 'despesa' ? EXPENSE_CATEGORIES : INCOME_CATEGORIES;
+  const categories = useCategories(kind);
+  const customs = useCustomCategories();
+  // Plano grátis: até 3 categorias próprias — no "+ Criar" o Premium se apresenta
+  const customsFull = userPlan(user) === 'free' && customs.length >= FREE_CUSTOM_CATEGORIES;
   const amountError = tried && cents <= 0 ? t(tm.amountError) : '';
   const categoryError = tried && !category ? t(tm.categoryError) : '';
   const today = toIsoDate(new Date());
@@ -133,6 +150,7 @@ export function TransactionForm({ initial, variant, palette, dark, onSave, onCan
   const step = cents > 0 ? (category ? 3 : 2) : 1;
 
   return (
+    <>
     <form className={styles.form} onSubmit={submit} noValidate>
       {variant === 'quick' && (
         <div className={styles.steps3} aria-hidden="true">
@@ -211,6 +229,23 @@ export function TransactionForm({ initial, variant, palette, dark, onSave, onCan
             </button>
           );
         })}
+        {kind === 'despesa' && (
+          <button
+            type="button"
+            className={`${styles.catBtn} ${styles.catBtnCreate}`}
+            onClick={() => {
+              setCatError('');
+              // No teto do plano grátis, o "+ Criar" vira vitrine do Premium
+              if (customsFull) openPremium({ msg: premiumMsg.reasonCategories, vars: { n: FREE_CUSTOM_CATEGORIES } });
+              else setCatDialog(true);
+            }}
+          >
+            <span className={styles.catIcon} aria-hidden="true">
+              <LuPlus size={16} />
+            </span>
+            {t(customMsg.newButton)}
+          </button>
+        )}
       </div>
       {categoryError && (
         <p className={styles.errorText} role="alert">
@@ -325,5 +360,27 @@ export function TransactionForm({ initial, variant, palette, dark, onSave, onCan
         </Button>
       </div>
     </form>
+
+    {catDialog && (
+      <CategoryDialog
+        busy={catBusy}
+        error={catError}
+        onClose={() => setCatDialog(false)}
+        onSubmit={async (name, icon) => {
+          setCatBusy(true);
+          try {
+            const item = await createCustomCategory(user, name, icon);
+            setCategory(item.slug);
+            setCatTouched(true);
+            setCatDialog(false);
+          } catch (err) {
+            setCatError(err instanceof Error ? err.message : '');
+          } finally {
+            setCatBusy(false);
+          }
+        }}
+      />
+    )}
+    </>
   );
 }

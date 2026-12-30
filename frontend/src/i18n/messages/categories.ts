@@ -22,6 +22,33 @@ export const legacyBudgetMsg = {
   despesasPessoais: { pt: 'Despesas Pessoais', en: 'Personal expenses' },
 } satisfies Messages;
 
+/** Categorias criadas pela pessoa (#24): a janela "Nova categoria" e o cartão de Configurações. */
+export const customMsg = {
+  newTitle: { pt: 'Nova categoria', en: 'New category' },
+  editTitle: { pt: 'Editar categoria', en: 'Edit category' },
+  nameLabel: { pt: 'Nome', en: 'Name' },
+  namePlaceholder: { pt: 'Ex.: Pets, Viagens, Vó', en: 'e.g. Pets, Trips, Grandma' },
+  iconLabel: { pt: 'Escolha um ícone', en: 'Pick an icon' },
+  create: { pt: 'Criar', en: 'Create' },
+  save: { pt: 'Salvar', en: 'Save' },
+  newButton: { pt: '+ Criar', en: '+ New' },
+  duplicate: { pt: 'Você já tem uma categoria com esse nome.', en: 'You already have a category with that name.' },
+  limitHint: {
+    pt: '{used} de {max} no plano grátis',
+    en: '{used} of {max} on the free plan',
+  },
+  created: { pt: 'Categoria criada.', en: 'Category created.' },
+  savedMsg: { pt: 'Categoria salva.', en: 'Category saved.' },
+  deleted: { pt: 'Categoria excluída.', en: 'Category deleted.' },
+  deleteTitle: { pt: 'Excluir “{name}”?', en: 'Delete “{name}”?' },
+  deleteText: {
+    pt: 'Os gastos dela passam para “Outros” e o limite dessa categoria some junto.',
+    en: 'Its expenses move to “Other” and that category’s limit is removed.',
+  },
+  deleteAction: { pt: 'Excluir', en: 'Delete' },
+  empty: { pt: 'Nenhuma categoria sua ainda.', en: 'No custom categories yet.' },
+} satisfies Messages;
+
 export const paymentMsg = {
   pix: { pt: 'Pix', en: 'Pix' },
   debito: { pt: 'Cartão de débito', en: 'Debit card' },
