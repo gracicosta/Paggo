@@ -95,6 +95,8 @@ export interface PublicAuthUser {
   language?: 'pt' | 'en';
   /** Telefone mascarado para exibição (ex.: "+55 •••• 1234"). */
   phoneMasked?: string;
+  /** Recebe lembretes por e-mail (padrão true; desliga em Configurações → Avisos). */
+  emailReminders?: boolean;
   profile: UserFinancialProfile;
 }
 
