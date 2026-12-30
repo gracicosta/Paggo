@@ -1,5 +1,5 @@
 import { Prisma, PrismaClient } from '@prisma/client';
-import { CATEGORY_NAMES, resolveCategorySlug, type TransactionKindApi } from '../utils/categorize.js';
+import { CATEGORY_NAMES, isCustomCategorySlug, resolveCategorySlug, type TransactionKindApi } from '../utils/categorize.js';
 
 /**
  * Transação no formato da API (o mesmo do front: frontend/src/types/transactions.ts).
@@ -46,6 +46,8 @@ export interface TransactionStore {
   create(userId: string, input: TransactionInput & { id?: string }): Promise<StoredTransaction>;
   update(userId: string, id: string, input: TransactionInput): Promise<StoredTransaction | null>;
   remove(userId: string, id: string): Promise<boolean>;
+  /** Move todos os lançamentos de uma categoria para outra (exclusão de categoria). */
+  reassignCategory(userId: string, fromSlug: string, toSlug: string): Promise<number>;
 }
 
 const DEFAULT_COLORS: Record<string, string> = {
@@ -84,7 +86,16 @@ export class PrismaTransactionStore implements TransactionStore {
 
   /** Garante uma linha em Category para o slug (limite 0 quando criada pelo lançamento). */
   private async categoryId(userId: string, slug: string): Promise<string | null> {
-    if (!CATEGORY_NAMES[slug]) return null;
+    // Categorias que a pessoa criou (custom-*) já têm linha própria — só apontar;
+    // slug custom que não existe mais cai em "Outros" na leitura.
+    if (!CATEGORY_NAMES[slug]) {
+      if (!isCustomCategorySlug(slug)) return null;
+      const existing = await this.prisma.category.findUnique({
+        where: { userId_slug: { userId, slug } },
+        select: { id: true },
+      });
+      return existing?.id ?? null;
+    }
     const cat = await this.prisma.category.upsert({
       where: { userId_slug: { userId, slug } },
       update: {},
@@ -299,12 +310,32 @@ export class PrismaTransactionStore implements TransactionStore {
     const result = await this.prisma.transaction.deleteMany({ where: { id, userId } });
     return result.count > 0;
   }
+
+  async reassignCategory(userId: string, fromSlug: string, toSlug: string): Promise<number> {
+    const from = await this.prisma.category.findUnique({
+      where: { userId_slug: { userId, slug: fromSlug } },
+      select: { id: true },
+    });
+    if (!from) return 0;
+    const toId = await this.categoryId(userId, toSlug);
+    const result = await this.prisma.transaction.updateMany({
+      where: { userId, categoryId: from.id },
+      data: { categoryId: toId },
+    });
+    return result.count;
+  }
 }
 
 /** Repositório em memória para testes automatizados e execução sem PostgreSQL. */
 export class InMemoryTransactionStore implements TransactionStore {
   private readonly byUser = new Map<string, StoredTransaction[]>();
   private seq = 1;
+
+  /**
+   * `customSlugs` informa as categorias criadas pela pessoa (CategoryStore em memória);
+   * sem ele um slug `custom-*` cai na sugestão automática, como slug desconhecido.
+   */
+  constructor(private readonly customSlugs?: (userId: string) => Promise<ReadonlySet<string>>) {}
 
   async list(userId: string, month?: string): Promise<StoredTransaction[]> {
     const items = this.byUser.get(userId) ?? [];
@@ -372,7 +403,7 @@ export class InMemoryTransactionStore implements TransactionStore {
   async create(userId: string, input: TransactionInput & { id?: string }): Promise<StoredTransaction> {
     const item: StoredTransaction = {
       ...input,
-      category: resolveCategorySlug(input.category, input.description, input.kind),
+      category: resolveCategorySlug(input.category, input.description, input.kind, await this.customSlugs?.(userId)),
       recurring: input.recurring ?? false,
       id: input.id ?? `tx_mem_${this.seq++}`,
     };
@@ -387,7 +418,7 @@ export class InMemoryTransactionStore implements TransactionStore {
     if (idx < 0) return null;
     const updated: StoredTransaction = {
       ...input,
-      category: resolveCategorySlug(input.category, input.description, input.kind),
+      category: resolveCategorySlug(input.category, input.description, input.kind, await this.customSlugs?.(userId)),
       recurring: input.recurring ?? false,
       id,
     };
@@ -401,5 +432,17 @@ export class InMemoryTransactionStore implements TransactionStore {
     if (next.length === items.length) return false;
     this.byUser.set(userId, next);
     return true;
+  }
+
+  async reassignCategory(userId: string, fromSlug: string, toSlug: string): Promise<number> {
+    const items = this.byUser.get(userId) ?? [];
+    let moved = 0;
+    for (const t of items) {
+      if (t.category === fromSlug) {
+        t.category = toSlug;
+        moved += 1;
+      }
+    }
+    return moved;
   }
 }

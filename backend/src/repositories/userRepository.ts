@@ -83,6 +83,7 @@ function mapPrismaUser(row: PrismaUserRow): StoredUserRecord {
     spent: 0,
     color: cat.color,
     background: cat.background,
+    ...(cat.icon ? { icon: cat.icon } : {}),
   }));
 
   const onboardingAnswers = row.onboardingAnswers
@@ -195,8 +196,13 @@ export class PrismaUserStore implements UserStore {
         });
       }
       // Limite removido: a categoria fica (pode ter transações), só o limite volta a zero.
+      // Categorias que a pessoa criou (custom-*) ficam de fora — são gerenciadas
+      // pela rota /categories, e o app ainda pode não mandá-las no perfil.
       await tx.category.updateMany({
-        where: { userId, slug: { notIn: slugs } },
+        where: {
+          userId,
+          AND: [{ slug: { notIn: slugs } }, { slug: { not: { startsWith: 'custom-' } } }],
+        },
         data: { monthlyLimit: 0 },
       });
 

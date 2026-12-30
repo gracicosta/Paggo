@@ -8,6 +8,7 @@ import { msgOf, type Lang } from './i18n.js';
 export const FREE_CATEGORY_LIMITS = 3;
 export const FREE_SUBSCRIPTIONS = 3;
 export const FREE_ACTIVE_GOALS = 3;
+export const FREE_CUSTOM_CATEGORIES = 3;
 
 type ProfileCounts = Pick<UserFinancialProfile, 'categoryBudgets' | 'subscriptions' | 'piggyBanks'>;
 
