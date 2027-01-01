@@ -15,6 +15,7 @@ import { createPiggyBanksRouter } from './routes/piggyBanks.js';
 import { createAiRouter } from './routes/ai.js';
 import { createMarketRouter } from './routes/market.js';
 import { createRemindersRouter } from './routes/reminders.js';
+import { createBillingRouter } from './routes/billing.js';
 import { authRateLimit } from './middleware/rateLimit.js';
 import { lang } from './middleware/lang.js';
 import { requestLog } from './middleware/requestLog.js';
@@ -45,6 +46,9 @@ export function createApp(store: UserStore, transactions?: TransactionStore, cat
 
   app.use('/api', createHealthRouter(store));
   app.use('/api/auth', authRateLimit, sessionCookieForWeb, createAuthRouter(store));
+  // Billing vem ANTES dos routers com requireAuth global: o webhook do Mercado
+  // Pago é público (a autenticidade vem da assinatura x-signature, não de token).
+  app.use('/api', createBillingRouter(store));
   app.use('/api', createOnboardingRouter(store));
   app.use('/api', createTransactionsRouter(transactionStore, store, categoryStore));
   app.use('/api', createCategoriesRouter(categoryStore, transactionStore, store));

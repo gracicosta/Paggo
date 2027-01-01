@@ -42,6 +42,18 @@ export interface UserStore {
   listUsersForBillReminders(): Promise<StoredUserRecord[]>;
   /** Marca o dia ("aaaa-mm-dd", São Paulo) em que o lembrete de boletos foi enviado. */
   markBillReminderSent(userId: string, dateKey: string): Promise<void>;
+  /** Estado da assinatura Premium (webhook do Mercado Pago, cancelamento, expiração). */
+  saveBilling(userId: string, billing: BillingUpdate): Promise<boolean>;
+  /** Opt-in/out dos lembretes por e-mail (LGPD — Configurações → Avisos). */
+  saveEmailReminders(userId: string, enabled: boolean): Promise<boolean>;
+}
+
+/** Campos de assinatura que as rotas de billing atualizam. `null` limpa o campo. */
+export interface BillingUpdate {
+  plan?: 'free' | 'premium';
+  premiumRenewsAt?: Date | null;
+  premiumAutoRenew?: boolean;
+  mpPreapprovalId?: string | null;
 }
 
 export function toPublicUser(record: StoredUserRecord): PublicAuthUser {
@@ -53,10 +65,13 @@ export function toPublicUser(record: StoredUserRecord): PublicAuthUser {
     isConfigured: record.isConfigured,
     provider: record.provider,
     plan: record.plan,
+    premiumRenewsAt: record.premiumRenewsAt,
+    premiumAutoRenew: record.premiumAutoRenew,
     emailVerified: record.emailVerified,
     termsAcceptedAt: record.termsAcceptedAt,
     hasPhone: Boolean(record.phoneEncrypted),
     ...(phoneMasked ? { phoneMasked } : {}),
+    emailReminders: record.emailReminders ?? true,
     language: record.language ?? 'pt',
     profile: record.profile,
   };
@@ -105,6 +120,10 @@ function mapPrismaUser(row: PrismaUserRow): StoredUserRecord {
     termsAcceptedAt: row.termsAcceptedAt ? row.termsAcceptedAt.toISOString() : undefined,
     isConfigured: row.isConfigured,
     plan: row.plan,
+    premiumRenewsAt: row.premiumRenewsAt?.toISOString(),
+    premiumAutoRenew: row.premiumAutoRenew,
+    mpPreapprovalId: row.mpPreapprovalId,
+    emailReminders: row.emailReminders,
     emailVerified: Boolean(row.emailVerifiedAt),
     language: row.language === 'en' ? 'en' : 'pt',
     profile: {
@@ -304,6 +323,24 @@ export class PrismaUserStore implements UserStore {
   async saveLanguage(userId: string, language: 'pt' | 'en'): Promise<boolean> {
     try {
       await this.prisma.user.update({ where: { id: userId }, data: { language } });
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  async saveBilling(userId: string, billing: BillingUpdate): Promise<boolean> {
+    try {
+      await this.prisma.user.update({ where: { id: userId }, data: billing });
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  async saveEmailReminders(userId: string, enabled: boolean): Promise<boolean> {
+    try {
+      await this.prisma.user.update({ where: { id: userId }, data: { emailReminders: enabled } });
       return true;
     } catch {
       return false;
@@ -529,6 +566,29 @@ export class InMemoryUserStore implements UserStore {
     const user = this.users.get(userId);
     if (!user) return false;
     this.users.set(userId, { ...user, language });
+    return true;
+  }
+
+  async saveBilling(userId: string, billing: BillingUpdate): Promise<boolean> {
+    const user = this.users.get(userId);
+    if (!user) return false;
+    this.users.set(userId, {
+      ...user,
+      ...billing,
+      premiumRenewsAt:
+        billing.premiumRenewsAt instanceof Date
+          ? billing.premiumRenewsAt.toISOString()
+          : billing.premiumRenewsAt === null
+            ? undefined
+            : billing.premiumRenewsAt,
+    });
+    return true;
+  }
+
+  async saveEmailReminders(userId: string, enabled: boolean): Promise<boolean> {
+    const user = this.users.get(userId);
+    if (!user) return false;
+    this.users.set(userId, { ...user, emailReminders: enabled });
     return true;
   }
 

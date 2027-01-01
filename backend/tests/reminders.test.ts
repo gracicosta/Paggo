@@ -1,9 +1,38 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import http from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { createApp } from '../src/app.js';
 import { InMemoryUserStore } from '../src/repositories/userRepository.js';
 import { runBillReminderTick, type BillReminderSenders } from '../src/utils/billReminderScheduler.js';
 import { saoPauloNow } from '../src/utils/reminders.js';
 import type { StoredUserRecord } from '../src/types/domain.js';
+
+async function startHttpServer() {
+  const server = http.createServer(createApp(new InMemoryUserStore()));
+  await new Promise<void>((resolve) => server.listen(0, resolve));
+  const { port } = server.address() as AddressInfo;
+  return {
+    baseUrl: `http://127.0.0.1:${port}/api`,
+    close: () => new Promise<void>((resolve, reject) => server.close((err) => (err ? reject(err) : resolve()))),
+  };
+}
+
+async function register(baseUrl: string) {
+  const res = await fetch(`${baseUrl}/auth/register`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      name: 'Fulana Avisos',
+      email: `av.${Math.random().toString(36).slice(2)}@paggo.com`,
+      password: 'SenhaForte123',
+      cpf: '529.982.247-25',
+      birthDate: '1970-02-02',
+      provider: 'email',
+    }),
+  });
+  return ((await res.json()) as { token: string }).token;
+}
 
 /**
  * Lembrete diário de boletos (issue #13): WhatsApp para quem cadastrou telefone,
@@ -115,4 +144,46 @@ test('lembrete diário: sem nenhum canal configurado, sai cedo sem olhar usuári
   await makeUser(store);
   const res = await runBillReminderTick(store, {});
   assert.deepEqual(res, { sent: 0, skipped: 0 });
+});
+
+test('opt-out de e-mail (LGPD): quem desligou não recebe, WhatsApp segue valendo', async () => {
+  const store = new InMemoryUserStore();
+  const noMail = await makeUser(store);
+  await store.saveEmailReminders(noMail.id, false);
+  const withPhone = await makeUser(store, { phone: true });
+
+  const email = collector();
+  const whatsapp = collector();
+  const res = await runBillReminderTick(store, { email: email.sender, whatsapp: whatsapp.sender });
+
+  assert.equal(res.sent, 1, 'só o usuário com WhatsApp recebe');
+  assert.equal(email.calls.length, 0, 'opt-out respeitado');
+  assert.equal(whatsapp.calls[0]?.id, withPhone.id);
+});
+
+test('PUT /profile/email-reminders liga/desliga e /auth/me devolve o campo', async () => {
+  const { baseUrl, close } = await startHttpServer();
+  try {
+    const token = await register(baseUrl);
+
+    const off = await fetch(`${baseUrl}/profile/email-reminders`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ enabled: false }),
+    });
+    assert.equal(off.status, 200);
+    assert.equal(((await off.json()) as { user: { emailReminders?: boolean } }).user.emailReminders, false);
+
+    const me = await fetch(`${baseUrl}/auth/me`, { headers: { Authorization: `Bearer ${token}` } });
+    assert.equal(((await me.json()) as { user: { emailReminders?: boolean } }).user.emailReminders, false);
+
+    const bad = await fetch(`${baseUrl}/profile/email-reminders`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ enabled: 'sim' }),
+    });
+    assert.equal(bad.status, 400);
+  } finally {
+    await close();
+  }
 });
