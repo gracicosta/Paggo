@@ -44,6 +44,8 @@ export interface UserStore {
   markBillReminderSent(userId: string, dateKey: string): Promise<void>;
   /** Estado da assinatura Premium (webhook do Mercado Pago, cancelamento, expiração). */
   saveBilling(userId: string, billing: BillingUpdate): Promise<boolean>;
+  /** Opt-in/out dos lembretes por e-mail (LGPD — Configurações → Avisos). */
+  saveEmailReminders(userId: string, enabled: boolean): Promise<boolean>;
 }
 
 /** Campos de assinatura que as rotas de billing atualizam. `null` limpa o campo. */
@@ -69,6 +71,7 @@ export function toPublicUser(record: StoredUserRecord): PublicAuthUser {
     termsAcceptedAt: record.termsAcceptedAt,
     hasPhone: Boolean(record.phoneEncrypted),
     ...(phoneMasked ? { phoneMasked } : {}),
+    emailReminders: record.emailReminders ?? true,
     language: record.language ?? 'pt',
     profile: record.profile,
   };
@@ -120,6 +123,7 @@ function mapPrismaUser(row: PrismaUserRow): StoredUserRecord {
     premiumRenewsAt: row.premiumRenewsAt?.toISOString(),
     premiumAutoRenew: row.premiumAutoRenew,
     mpPreapprovalId: row.mpPreapprovalId,
+    emailReminders: row.emailReminders,
     emailVerified: Boolean(row.emailVerifiedAt),
     language: row.language === 'en' ? 'en' : 'pt',
     profile: {
@@ -328,6 +332,15 @@ export class PrismaUserStore implements UserStore {
   async saveBilling(userId: string, billing: BillingUpdate): Promise<boolean> {
     try {
       await this.prisma.user.update({ where: { id: userId }, data: billing });
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  async saveEmailReminders(userId: string, enabled: boolean): Promise<boolean> {
+    try {
+      await this.prisma.user.update({ where: { id: userId }, data: { emailReminders: enabled } });
       return true;
     } catch {
       return false;
@@ -569,6 +582,13 @@ export class InMemoryUserStore implements UserStore {
             ? undefined
             : billing.premiumRenewsAt,
     });
+    return true;
+  }
+
+  async saveEmailReminders(userId: string, enabled: boolean): Promise<boolean> {
+    const user = this.users.get(userId);
+    if (!user) return false;
+    this.users.set(userId, { ...user, emailReminders: enabled });
     return true;
   }
 

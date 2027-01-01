@@ -294,6 +294,10 @@ export const messages = {
     pt: 'Não consegui enviar o lembrete agora. Tente de novo em instantes.',
     en: "We couldn't send the reminder now. Try again in a moment.",
   },
+  'rem.prefInvalid': {
+    pt: 'Envie "enabled" como verdadeiro ou falso.',
+    en: 'Send "enabled" as true or false.',
+  },
   'rem.whatsappCode': {
     pt: (v) => `Seu código de confirmação do Paggo: ${v.code} (vale por 10 min)`,
     en: (v) => `Your Paggo confirmation code: ${v.code} (valid for 10 min)`,

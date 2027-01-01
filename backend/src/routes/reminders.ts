@@ -168,6 +168,26 @@ export function createRemindersRouter(store: UserStore): Router {
   });
 
   /**
+   * PUT /profile/email-reminders — { enabled: boolean }: liga/desliga os lembretes
+   * por e-mail (LGPD — o botão fica em Configurações → Avisos). Padrão é ligado.
+   */
+  router.put('/profile/email-reminders', async (req: AuthenticatedRequest, res, next) => {
+    try {
+      const userId = userIdOf(req);
+      if (!userId) { res.status(401).json({ error: msg(res, 'common.invalidSession') }); return; }
+      const enabled = req.body?.enabled;
+      if (typeof enabled !== 'boolean') {
+        res.status(400).json({ error: msg(res, 'rem.prefInvalid'), code: 'invalid_enabled' });
+        return;
+      }
+      const saved = await store.saveEmailReminders(userId, enabled);
+      if (!saved) { res.status(404).json({ error: msg(res, 'common.userNotFound') }); return; }
+      const updated = await store.findById(userId);
+      res.json({ user: updated ? toPublicUser(updated) : null });
+    } catch (err) { next(err); }
+  });
+
+  /**
    * POST /reminders/whatsapp — { type: 'bill' | 'saving' }.
    * 'bill' = resumo dos boletos pedindo atenção; 'saving' = progresso da meta em foco
    * (o que o botão "Criar lembrete" do insight do Dashboard dispara).
