@@ -74,8 +74,14 @@ export async function runBillReminderTick(
       const text = billReminderText(user, user.language ?? 'pt');
       if (!text) { skipped++; continue; }
 
-      // Prefere WhatsApp (imediato, no celular); e-mail cobre quem não cadastrou telefone.
-      const send = user.phoneEncrypted && senders.whatsapp ? senders.whatsapp : senders.email;
+      // Prefere WhatsApp (imediato, no celular); e-mail cobre quem não cadastrou
+      // telefone — a menos que a pessoa desligou os e-mails (LGPD, Configurações → Avisos).
+      const send =
+        user.phoneEncrypted && senders.whatsapp
+          ? senders.whatsapp
+          : user.emailReminders === false
+            ? undefined
+            : senders.email;
       if (!send) { skipped++; continue; }
 
       await send(user, text);
