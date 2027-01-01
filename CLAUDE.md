@@ -43,6 +43,8 @@ Carlos (38, metas), Seu Roberto (idoso, boletos e acessibilidade), Ana (MEI), Ma
 - Nunca commitar `.env` nem segredos.
 - Texto de resposta da API sai do catálogo `backend/src/utils/i18n.ts` (pt/en, lê `Accept-Language`):
   rotas usam `msg(res, chave)` e `zodErrorMap(lang)`; string literal em pt só em log interno.
+- Categorias criadas pela pessoa têm slug `custom-*` e CRUD em `backend/src/routes/categories.ts`;
+  só elas podem ser editadas/excluídas (excluir move os gastos para `outros`).
 - Texto de tela sempre nos dois idiomas (português e inglês), em `frontend/src/i18n/messages/`:
   `t(msg)` nos componentes, `tr(msg)` fora deles. O que fica salvo (ids, chaves, mês "Novembro 2026",
   "Cofrinho: …") continua em português; só a tela traduz. Termos/Privacidade em inglês: `legalContent.en.tsx`.

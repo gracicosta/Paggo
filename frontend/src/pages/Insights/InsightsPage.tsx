@@ -13,7 +13,7 @@ import { useFinance, useMonthFinance } from '../../context/FinanceContext';
 import { useTransactions } from '../../context/TransactionsContext';
 import { useFontStep } from '../../hooks/useFontStep';
 import { apiRequest, readAuthToken } from '../../services/apiClient';
-import { budgetName, EXPENSE_CATEGORIES } from '../../data/transactionCategories';
+import { budgetName, categoryById } from '../../data/transactionCategories';
 import { CHART_MONTHS, userPlan } from '../../data/plans';
 import { fade } from '../../components/animations/fade';
 import { brl, brlInt } from '../../utils/format';
@@ -182,7 +182,7 @@ export function InsightsPage({ month }: Props) {
         ) : (
           <div className={styles.alerts}>
             {alerts.map((b) => {
-              const cat = EXPENSE_CATEGORIES.find((c) => c.id === b.id);
+              const cat = categoryById(b.id);
               const Icon = cat?.icon ?? LuTag;
               const over = b.spent > b.limit;
               const pct = Math.round(b.ratio * 100);

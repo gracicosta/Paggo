@@ -25,6 +25,8 @@ export interface CategoryBudgetItem {
   spent: number;
   color: string;
   background: string;
+  /** Só nas categorias que a pessoa criou (vazio nas fixas do app). */
+  icon?: string;
 }
 
 export interface GoalMove {

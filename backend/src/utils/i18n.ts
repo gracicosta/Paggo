@@ -197,6 +197,10 @@ export const messages = {
     pt: (v) => `No plano grátis são ${v.n} perguntas por mês. O Premium libera o assistente sem limite.`,
     en: (v) => `The free plan includes ${v.n} questions per month. Premium unlocks the assistant with no limit.`,
   },
+  'plan.customCategories': {
+    pt: (v) => `No plano grátis dá para criar até ${v.n} categorias. Conheça o Premium.`,
+    en: (v) => `The free plan allows up to ${v.n} custom categories. Check out Premium.`,
+  },
 
   /* Transações e contas */
   'tx.invalid': { pt: 'Transação inválida.', en: 'Invalid transaction.' },
@@ -293,6 +297,18 @@ export const messages = {
   'rem.whatsappCode': {
     pt: (v) => `Seu código de confirmação do Paggo: ${v.code} (vale por 10 min)`,
     en: (v) => `Your Paggo confirmation code: ${v.code} (valid for 10 min)`,
+  },
+
+  /* Categorias personalizadas */
+  'categories.invalid': { pt: 'Dados da categoria inválidos.', en: 'Invalid category data.' },
+  'categories.nameRequired': { pt: 'Informe o nome da categoria.', en: 'Enter the category name.' },
+  'categories.iconRequired': { pt: 'Escolha um ícone para a categoria.', en: 'Pick an icon for the category.' },
+  'categories.nothingToUpdate': { pt: 'Nada para atualizar na categoria.', en: 'Nothing to update on the category.' },
+  'categories.notFound': { pt: 'Categoria não encontrada.', en: 'Category not found.' },
+  'categories.duplicate': { pt: 'Você já tem uma categoria com esse nome.', en: 'You already have a category with that name.' },
+  'categories.onlyCustom': {
+    pt: 'Só dá para editar ou excluir as categorias que você criou.',
+    en: 'Only the categories you created can be edited or deleted.',
   },
 
   /* Boletos e limites (rótulos devolvidos pela API) */

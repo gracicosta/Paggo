@@ -50,6 +50,16 @@ export const settingsMsg = {
   turnOn: { pt: 'Ligar', en: 'Turn on' },
   swap: { pt: 'Trocar', en: 'Change' },
 
+  // Minhas categorias (#24)
+  myCategories: { pt: 'Minhas categorias', en: 'My categories' },
+  myCategoriesText: {
+    pt: 'As que você criou para anotar gastos do seu jeito.',
+    en: 'The ones you made to track spending your way.',
+  },
+  newCategory: { pt: 'Nova categoria', en: 'New category' },
+  editCategory: { pt: 'Editar {name}', en: 'Edit {name}' },
+  removeCategory: { pt: 'Excluir {name}', en: 'Delete {name}' },
+
   // Conta e segurança
   account: { pt: 'Conta e segurança', en: 'Account and security' },
   changePassword: { pt: 'Trocar senha', en: 'Change password' },

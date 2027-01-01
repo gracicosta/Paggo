@@ -16,6 +16,7 @@ import {
   saveTransactions,
 } from '../services/transactionsService';
 import { readAuthToken } from '../services/apiClient';
+import { loadCustomCategories, refreshCustomCategories } from '../services/categoriesService';
 
 interface TransactionsContextType {
   transactions: Transaction[];
@@ -51,6 +52,14 @@ export const TransactionsProvider: React.FC<{ children: React.ReactNode }> = ({ 
     items = user ? loadTransactions(user, profile) : [];
     setState({ userId, items });
   }
+
+  // Categorias da pessoa (#24): o espelho local abre a tela sem esperar;
+  // com sessão, a lista do servidor substitui (mesmo ciclo das transações).
+  useEffect(() => {
+    // Sem usuário (logout), o registro limpa junto — não vaza categoria de uma conta para outra
+    loadCustomCategories(user);
+    if (user) void refreshCustomCategories(user);
+  }, [userId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Sincronização com a API: com sessão ativa, a lista do servidor substitui o cache local
   // (mas só se a pessoa não lançou nada enquanto a resposta chegava — s.items !== captured).

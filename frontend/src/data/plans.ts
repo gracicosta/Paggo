@@ -14,6 +14,8 @@ export const premiumPrice = () => brl(PREMIUM_MONTHLY);
 /* Regras do plano grátis */
 export const FREE_SUBSCRIPTIONS = 3;
 export const FREE_CATEGORY_LIMITS = 3;
+/** Categorias que a pessoa pode criar (a mesma regra do servidor em backend/src/utils/planLimits.ts). */
+export const FREE_CUSTOM_CATEGORIES = 3;
 /** Metas em andamento ao mesmo tempo (as concluídas não contam). */
 export const FREE_GOALS = 3;
 /** Cota mensal da IA (a mesma regra do servidor em backend/src/routes/ai.ts). */

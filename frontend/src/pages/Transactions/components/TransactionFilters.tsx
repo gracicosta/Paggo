@@ -1,5 +1,5 @@
 import { LuFilter, LuSearch, LuZap } from 'react-icons/lu';
-import { EXPENSE_CATEGORIES } from '../../../data/transactionCategories';
+import { useCategories } from '../../../hooks/useCategories';
 import type { PaletteId } from '../../../types/prefs';
 import type { KindFilter, TransactionFiltersState } from '../hooks/useTransactionFilters';
 import { catColor } from '../transactionUtils';
@@ -19,6 +19,7 @@ const KIND_LABEL: Record<KindFilter, Msg> = { todas: tm.kindAll, receita: tm.kin
 /** Busca + "Todas / Receitas / Despesas" + chips de categoria e "Só impulso". */
 export function TransactionFilters({ filters: f, palette, dark }: TransactionFiltersProps) {
   const t = useT();
+  const categories = useCategories('despesa');
   return (
     <>
       <div className={styles.toolbar}>
@@ -57,7 +58,7 @@ export function TransactionFilters({ filters: f, palette, dark }: TransactionFil
         >
           <LuFilter size={15} /> {t(tm.allCategories)}
         </button>
-        {EXPENSE_CATEGORIES.filter((c) => c.id !== 'outros').map((c) => {
+        {categories.filter((c) => c.id !== 'outros').map((c) => {
           const Icon = c.icon;
           const on = f.catFilter === c.id;
           return (

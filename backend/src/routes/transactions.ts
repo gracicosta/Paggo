@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { requireAuth, userIdOf, type AuthenticatedRequest } from '../middleware/auth.js';
+import type { CategoryStore } from '../repositories/categoryRepository.js';
 import type { TransactionStore } from '../repositories/transactionRepository.js';
 import type { UserStore } from '../repositories/userRepository.js';
 import { resolveCategorySlug } from '../utils/categorize.js';
@@ -77,7 +78,7 @@ async function limitAlertFor(users: UserStore, transactions: TransactionStore, u
   return buildLimitAlert({ id: budget.id, name: budget.name, limit: budget.limit }, spent, lang);
 }
 
-export function createTransactionsRouter(transactions: TransactionStore, users: UserStore): Router {
+export function createTransactionsRouter(transactions: TransactionStore, users: UserStore, categories: CategoryStore): Router {
   const router = Router();
   router.use(requireAuth);
 
@@ -162,9 +163,10 @@ export function createTransactionsRouter(transactions: TransactionStore, users: 
         res.status(400).json({ error: parsed.error.issues[0]?.message ?? msg(res, 'tx.listInvalid') });
         return;
       }
+      const customSlugs = await categories.slugs(userId);
       const items = await transactions.upsertMany(
         userId,
-        parsed.data.items.map((t) => ({ ...t, category: resolveCategorySlug(t.category, t.description, t.kind) })),
+        parsed.data.items.map((t) => ({ ...t, category: resolveCategorySlug(t.category, t.description, t.kind, customSlugs) })),
       );
       res.json({ items });
     } catch (err) { next(err); }
@@ -231,7 +233,7 @@ export function createTransactionsRouter(transactions: TransactionStore, users: 
       const data = parsed.data;
       const input = {
         ...data,
-        category: resolveCategorySlug(data.category, data.description, data.kind),
+        category: resolveCategorySlug(data.category, data.description, data.kind, await categories.slugs(userId)),
       };
       const item = await transactions.create(userId, input);
       const limitAlert = input.kind === 'despesa'
@@ -260,7 +262,7 @@ export function createTransactionsRouter(transactions: TransactionStore, users: 
       const data = parsed.data;
       const item = await transactions.update(userId, String(req.params.id), {
         ...data,
-        category: resolveCategorySlug(data.category, data.description, data.kind),
+        category: resolveCategorySlug(data.category, data.description, data.kind, await categories.slugs(userId)),
       });
       if (!item) { res.status(404).json({ error: msg(res, 'tx.notFound') }); return; }
       res.json({ item });

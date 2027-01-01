@@ -1,0 +1,73 @@
+/* Janela "Nova categoria" / "Editar categoria" (#24). */
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9em;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35em;
+}
+
+.label {
+  font-size: 0.85em;
+  font-weight: 700;
+}
+
+.field input {
+  padding: 0.7em 0.85em;
+  border: 1px solid var(--border);
+  border-radius: 0.75em;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+
+.field input:focus {
+  outline: none;
+  border-color: var(--violet-600);
+  box-shadow: 0 0 0 3px var(--focus-ring, rgb(124 58 237 / 0.18));
+}
+
+.iconGrid {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 0.5em;
+}
+
+.iconBtn {
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--border);
+  border-radius: 0.8em;
+  background: var(--surface);
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.iconBtn:hover {
+  border-color: var(--violet-400);
+}
+
+.iconBtnOn {
+  border: 2px solid var(--violet-600);
+  background: var(--soft);
+  color: var(--link);
+}
+
+.errorText {
+  margin: 0;
+  font-size: 0.85em;
+  font-weight: 600;
+  color: var(--danger, #dc2626);
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.6em;
+}

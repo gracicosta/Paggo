@@ -3,11 +3,13 @@ import cors from 'cors';
 import helmet from 'helmet';
 import { env } from './config/env.js';
 import type { UserStore } from './repositories/userRepository.js';
+import { InMemoryCategoryStore, type CategoryStore } from './repositories/categoryRepository.js';
 import { InMemoryTransactionStore, type TransactionStore } from './repositories/transactionRepository.js';
 import { createHealthRouter } from './routes/health.js';
 import { createAuthRouter } from './routes/auth.js';
 import { createOnboardingRouter } from './routes/onboarding.js';
 import { createTransactionsRouter } from './routes/transactions.js';
+import { createCategoriesRouter } from './routes/categories.js';
 import { createDashboardRouter } from './routes/dashboard.js';
 import { createPiggyBanksRouter } from './routes/piggyBanks.js';
 import { createAiRouter } from './routes/ai.js';
@@ -19,7 +21,11 @@ import { requestLog } from './middleware/requestLog.js';
 import { sessionCookieForWeb } from './middleware/sessionCookie.js';
 import { msg } from './utils/i18n.js';
 
-export function createApp(store: UserStore, transactions: TransactionStore = new InMemoryTransactionStore()) {
+export function createApp(store: UserStore, transactions?: TransactionStore, categories?: CategoryStore) {
+  const categoryStore = categories ?? new InMemoryCategoryStore();
+  // Em memória, o store de transações precisa conhecer as categorias criadas
+  // para não cair na sugestão automática num slug `custom-*` válido.
+  const transactionStore = transactions ?? new InMemoryTransactionStore((uid) => categoryStore.slugs(uid));
   const app = express();
 
   // Atrás de proxy (Render), req.ip precisa do IP real do cliente — sem isso o
@@ -40,10 +46,11 @@ export function createApp(store: UserStore, transactions: TransactionStore = new
   app.use('/api', createHealthRouter(store));
   app.use('/api/auth', authRateLimit, sessionCookieForWeb, createAuthRouter(store));
   app.use('/api', createOnboardingRouter(store));
-  app.use('/api', createTransactionsRouter(transactions, store));
-  app.use('/api', createDashboardRouter(store, transactions));
-  app.use('/api', createPiggyBanksRouter(store, transactions));
-  app.use('/api', createAiRouter(store, transactions));
+  app.use('/api', createTransactionsRouter(transactionStore, store, categoryStore));
+  app.use('/api', createCategoriesRouter(categoryStore, transactionStore, store));
+  app.use('/api', createDashboardRouter(store, transactionStore));
+  app.use('/api', createPiggyBanksRouter(store, transactionStore));
+  app.use('/api', createAiRouter(store, transactionStore));
   app.use('/api', createMarketRouter());
   app.use('/api', createRemindersRouter(store));
 
