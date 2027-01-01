@@ -1,3 +1,5 @@
+import { fmtMoney, msgOf, type Lang } from './i18n.js';
+
 /**
  * Contas do painel compartilhadas pelas rotas: limites (alerta 80%),
  * séries mensais e datas de vencimento de boletos/assinaturas.
@@ -30,8 +32,7 @@ export const currentMonthKey = (now = new Date()) => {
 };
 
 /** R$ 420,00 — formato amigável das mensagens de alerta. */
-export const brl = (v: number) =>
-  `R$ ${Math.abs(v).toLocaleString('pt-BR', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
+export const brl = (v: number, lang: Lang = 'pt') => `R$ ${fmtMoney(v, lang)}`;
 
 export interface LimitAlert {
   categoryId: string;
@@ -46,7 +47,11 @@ export interface LimitAlert {
 }
 
 /** Monta o alerta quando a categoria chega a 80% do teto; null quando ainda está tranquila. */
-export function buildLimitAlert(budget: { id: string; name: string; limit: number }, spent: number): LimitAlert | null {
+export function buildLimitAlert(
+  budget: { id: string; name: string; limit: number },
+  spent: number,
+  lang: Lang = 'pt',
+): LimitAlert | null {
   if (budget.limit <= 0) return null;
   const used = spent / budget.limit;
   const status = limitStatus(used);
@@ -54,21 +59,21 @@ export function buildLimitAlert(budget: { id: string; name: string; limit: numbe
   const left = budget.limit - spent;
   const message =
     status === 'bad'
-      ? `${budget.name} estourou o limite do mês (Passou ${brl(-left)})`
-      : `${budget.name} passou de 80% do limite (Sobrou ${brl(left)})`;
+      ? msgOf(lang, 'alert.limitOver', { name: budget.name, amount: fmtMoney(-left, lang) })
+      : msgOf(lang, 'alert.limitWarn', { name: budget.name, amount: fmtMoney(left, lang) });
   return { categoryId: budget.id, name: budget.name, limit: budget.limit, spent, used, left, status, message };
 }
 
 /** Status do boleto a partir do dia de vencimento (contas mensais, mês corrente). */
-export function billStatus(dueDay: number, today = new Date(), paid = false) {
+export function billStatus(dueDay: number, today = new Date(), paid = false, lang: Lang = 'pt') {
   const daysUntilDue = dueDay - today.getDate();
   if (paid) {
-    return { daysUntilDue, code: 'paid' as const, label: 'Pago' };
+    return { daysUntilDue, code: 'paid' as const, label: msgOf(lang, 'bill.paid') };
   }
   if (daysUntilDue < 0) {
     const days = -daysUntilDue;
-    return { daysUntilDue, code: 'overdue' as const, label: `Vencido há ${days} ${days === 1 ? 'dia' : 'dias'}` };
+    return { daysUntilDue, code: 'overdue' as const, label: msgOf(lang, 'bill.overdue', { days }) };
   }
-  if (daysUntilDue === 0) return { daysUntilDue, code: 'today' as const, label: 'Vence hoje' };
-  return { daysUntilDue, code: 'pending' as const, label: `Vence em ${daysUntilDue} ${daysUntilDue === 1 ? 'dia' : 'dias'}` };
+  if (daysUntilDue === 0) return { daysUntilDue, code: 'today' as const, label: msgOf(lang, 'bill.dueToday') };
+  return { daysUntilDue, code: 'pending' as const, label: msgOf(lang, 'bill.dueIn', { days: daysUntilDue }) };
 }

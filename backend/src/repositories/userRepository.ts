@@ -14,6 +14,7 @@ export interface CreateUserInput {
   cpfHash?: string | null;
   birthDateEncrypted?: string | null;
   termsAcceptedAt?: Date | null;
+  language?: 'pt' | 'en';
 }
 
 export interface UserStore {
@@ -35,6 +36,8 @@ export interface UserStore {
   createAccount(userId: string, name: string, type: string): Promise<{ id: string; name: string; type: string }>;
   /** Grava (ou limpa, com null) o telefone criptografado usado nos lembretes de WhatsApp. */
   savePhone(userId: string, phoneEncrypted: string | null): Promise<boolean>;
+  /** Idioma preferido da pessoa — atualizado pelo app (Accept-Language) para os lembretes agendados. */
+  saveLanguage(userId: string, language: 'pt' | 'en'): Promise<boolean>;
   /** Usuários que podem receber o lembrete diário de boletos (WhatsApp ou e-mail). */
   listUsersForBillReminders(): Promise<StoredUserRecord[]>;
   /** Marca o dia ("aaaa-mm-dd", São Paulo) em que o lembrete de boletos foi enviado. */
@@ -54,6 +57,7 @@ export function toPublicUser(record: StoredUserRecord): PublicAuthUser {
     termsAcceptedAt: record.termsAcceptedAt,
     hasPhone: Boolean(record.phoneEncrypted),
     ...(phoneMasked ? { phoneMasked } : {}),
+    language: record.language ?? 'pt',
     profile: record.profile,
   };
 }
@@ -79,6 +83,7 @@ function mapPrismaUser(row: PrismaUserRow): StoredUserRecord {
     spent: 0,
     color: cat.color,
     background: cat.background,
+    ...(cat.icon ? { icon: cat.icon } : {}),
   }));
 
   const onboardingAnswers = row.onboardingAnswers
@@ -101,6 +106,7 @@ function mapPrismaUser(row: PrismaUserRow): StoredUserRecord {
     isConfigured: row.isConfigured,
     plan: row.plan,
     emailVerified: Boolean(row.emailVerifiedAt),
+    language: row.language === 'en' ? 'en' : 'pt',
     profile: {
       salary: Number(row.salary),
       extraIncome: Number(row.extraIncome),
@@ -161,6 +167,7 @@ export class PrismaUserStore implements UserStore {
         cpfHash: input.cpfHash ?? null,
         birthDateEncrypted: input.birthDateEncrypted ?? null,
         termsAcceptedAt: input.termsAcceptedAt ?? null,
+        language: input.language ?? 'pt',
         emailVerifiedAt: input.provider === 'google' ? new Date() : null,
         accounts: {
           create: {
@@ -189,8 +196,13 @@ export class PrismaUserStore implements UserStore {
         });
       }
       // Limite removido: a categoria fica (pode ter transações), só o limite volta a zero.
+      // Categorias que a pessoa criou (custom-*) ficam de fora — são gerenciadas
+      // pela rota /categories, e o app ainda pode não mandá-las no perfil.
       await tx.category.updateMany({
-        where: { userId, slug: { notIn: slugs } },
+        where: {
+          userId,
+          AND: [{ slug: { notIn: slugs } }, { slug: { not: { startsWith: 'custom-' } } }],
+        },
         data: { monthlyLimit: 0 },
       });
 
@@ -287,6 +299,15 @@ export class PrismaUserStore implements UserStore {
 
   async markBillReminderSent(userId: string, dateKey: string): Promise<void> {
     await this.prisma.user.update({ where: { id: userId }, data: { billReminderSentOn: dateKey } });
+  }
+
+  async saveLanguage(userId: string, language: 'pt' | 'en'): Promise<boolean> {
+    try {
+      await this.prisma.user.update({ where: { id: userId }, data: { language } });
+      return true;
+    } catch {
+      return false;
+    }
   }
 
   async upsertDemoUser(): Promise<StoredUserRecord> {
@@ -426,6 +447,7 @@ export class InMemoryUserStore implements UserStore {
       isConfigured: false,
       plan: 'free',
       emailVerified: input.provider === 'google',
+      language: input.language ?? 'pt',
       profile: emptyProfile(),
     };
     this.users.set(record.id, record);
@@ -500,6 +522,13 @@ export class InMemoryUserStore implements UserStore {
     const user = this.users.get(userId);
     if (!user) return false;
     this.users.set(userId, { ...user, phoneEncrypted });
+    return true;
+  }
+
+  async saveLanguage(userId: string, language: 'pt' | 'en'): Promise<boolean> {
+    const user = this.users.get(userId);
+    if (!user) return false;
+    this.users.set(userId, { ...user, language });
     return true;
   }
 

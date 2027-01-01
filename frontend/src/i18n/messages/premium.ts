@@ -61,6 +61,10 @@ export const premiumMsg = {
     pt: 'No plano grátis é {n} plano da IA por mês, e você já usou o deste mês.',
     en: 'The free plan includes {n} AI plan a month, and you already used this month’s.',
   },
+  reasonCategories: {
+    pt: 'No plano grátis são {n} categorias suas. Com o Premium, crie quantas quiser.',
+    en: 'The free plan allows {n} custom categories. With Premium, create as many as you like.',
+  },
 
   // Configurações → Meu plano
   myPlan: { pt: 'Meu plano', en: 'My plan' },

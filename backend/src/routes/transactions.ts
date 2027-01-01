@@ -1,11 +1,13 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { requireAuth, userIdOf, type AuthenticatedRequest } from '../middleware/auth.js';
+import type { CategoryStore } from '../repositories/categoryRepository.js';
 import type { TransactionStore } from '../repositories/transactionRepository.js';
 import type { UserStore } from '../repositories/userRepository.js';
 import { resolveCategorySlug } from '../utils/categorize.js';
 import { buildLimitAlert, currentMonthKey } from '../utils/dashboard.js';
 import { parseStatement } from '../utils/statementImport.js';
+import { langOf, msg, msgOf, zodErrorMap, type Lang } from '../utils/i18n.js';
 
 /** Data real no calendário (rejeita 2026-13-99 que passava no regex e virava 500). */
 const isCalendarDate = (iso: string) => {
@@ -19,10 +21,11 @@ const isCalendarDate = (iso: string) => {
 const todaySp = () =>
   new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 
-const transactionObjectSchema = z.object({
+const transactionObjectSchema = (lang: Lang) =>
+  z.object({
   kind: z.enum(['receita', 'despesa']),
   /** Teto: Decimal(12,2) no banco e evita distorção dos agregados. */
-  amount: z.number().positive('Informe um valor maior que zero.').max(99_999_999.99, 'Valor grande demais.'),
+  amount: z.number().positive(msgOf(lang, 'common.amountPositive')).max(99_999_999.99, msgOf(lang, 'validation.amountTooBig')),
   date: z.string(),
   description: z.string().trim().min(1).max(200),
   /** Categoria opcional: vazia ou desconhecida, a descrição decide (categorização automática). */
@@ -46,22 +49,23 @@ const transactionObjectSchema = z.object({
  * lançamentos do mês corrente que ainda não venceram, e rejeitá-los quebrava a
  * edição e a sincronização em lote (PUT /transactions) com 400.
  */
-const transactionItemSchema = transactionObjectSchema.superRefine((v, ctx) => {
-  if (!isCalendarDate(v.date)) {
-    ctx.addIssue({ code: 'custom', path: ['date'], message: 'Data inválida (use aaaa-mm-dd).' });
-  } else if (v.date > todaySp() && !v.originId) {
-    ctx.addIssue({ code: 'custom', path: ['date'], message: 'Data inválida ou futura (use aaaa-mm-dd até hoje).' });
-  }
-});
+const transactionItemSchema = (lang: Lang) =>
+  transactionObjectSchema(lang).superRefine((v, ctx) => {
+    if (!isCalendarDate(v.date)) {
+      ctx.addIssue({ code: 'custom', path: ['date'], message: msgOf(lang, 'validation.date') });
+    } else if (v.date > todaySp() && !v.originId) {
+      ctx.addIssue({ code: 'custom', path: ['date'], message: msgOf(lang, 'validation.dateFuture') });
+    }
+  });
 
-const bulkSchema = z.object({ items: z.array(transactionItemSchema).max(5000) });
+const bulkSchema = (lang: Lang) => z.object({ items: z.array(transactionItemSchema(lang)).max(5000) });
 
 
 /**
  * POST /transactions devolve, além da transação salva, o alerta de limite da categoria
  * (>=80% atenção, >100% estourou) — é o gatilho do aviso em tempo real no Dashboard.
  */
-async function limitAlertFor(users: UserStore, transactions: TransactionStore, userId: string, category: string, date: string) {
+async function limitAlertFor(users: UserStore, transactions: TransactionStore, userId: string, category: string, date: string, lang: Lang) {
   const [user, monthTx] = await Promise.all([
     users.findById(userId),
     transactions.list(userId, date.slice(0, 7)),
@@ -71,10 +75,10 @@ async function limitAlertFor(users: UserStore, transactions: TransactionStore, u
   const spent = monthTx
     .filter((t) => t.kind === 'despesa' && t.category === category)
     .reduce((s, t) => s + t.amount, 0);
-  return buildLimitAlert({ id: budget.id, name: budget.name, limit: budget.limit }, spent);
+  return buildLimitAlert({ id: budget.id, name: budget.name, limit: budget.limit }, spent, lang);
 }
 
-export function createTransactionsRouter(transactions: TransactionStore, users: UserStore): Router {
+export function createTransactionsRouter(transactions: TransactionStore, users: UserStore, categories: CategoryStore): Router {
   const router = Router();
   router.use(requireAuth);
 
@@ -82,7 +86,7 @@ export function createTransactionsRouter(transactions: TransactionStore, users: 
   router.get('/accounts', async (req: AuthenticatedRequest, res, next) => {
     try {
       const userId = userIdOf(req);
-      if (!userId) { res.status(401).json({ error: 'Sessão inválida.' }); return; }
+      if (!userId) { res.status(401).json({ error: msg(res, 'common.invalidSession') }); return; }
       res.json({ items: await users.listAccounts(userId) });
     } catch (err) { next(err); }
   });
@@ -91,11 +95,11 @@ export function createTransactionsRouter(transactions: TransactionStore, users: 
   router.post('/accounts', async (req: AuthenticatedRequest, res, next) => {
     try {
       const userId = userIdOf(req);
-      if (!userId) { res.status(401).json({ error: 'Sessão inválida.' }); return; }
+      if (!userId) { res.status(401).json({ error: msg(res, 'common.invalidSession') }); return; }
       const name = String(req.body?.name ?? '').trim();
       const type = ['checking', 'savings', 'wallet'].includes(req.body?.type) ? req.body.type : 'checking';
       if (name.length < 2 || name.length > 60) {
-        res.status(400).json({ error: 'Nome da conta deve ter de 2 a 60 caracteres.' });
+        res.status(400).json({ error: msg(res, 'tx.accountName') });
         return;
       }
       const account = await users.createAccount(userId, name, type);
@@ -107,7 +111,7 @@ export function createTransactionsRouter(transactions: TransactionStore, users: 
   router.get('/transactions', async (req: AuthenticatedRequest, res, next) => {
     try {
       const userId = userIdOf(req);
-      if (!userId) { res.status(401).json({ error: 'Sessão inválida.' }); return; }
+      if (!userId) { res.status(401).json({ error: msg(res, 'common.invalidSession') }); return; }
       const month = String(req.query.month ?? '').trim();
       const validMonth = /^\d{4}-\d{2}$/.test(month) ? month : undefined;
       // Recorrência: cria as cópias do mês pedido (ou do mês corrente) antes de listar.
@@ -128,7 +132,7 @@ export function createTransactionsRouter(transactions: TransactionStore, users: 
   router.get('/transactions/export', async (req: AuthenticatedRequest, res, next) => {
     try {
       const userId = userIdOf(req);
-      if (!userId) { res.status(401).json({ error: 'Sessão inválida.' }); return; }
+      if (!userId) { res.status(401).json({ error: msg(res, 'common.invalidSession') }); return; }
       const month = String(req.query.month ?? '').trim();
       const validMonth = /^\d{4}-\d{2}$/.test(month) ? month : undefined;
       const items = await transactions.list(userId, validMonth);
@@ -152,15 +156,17 @@ export function createTransactionsRouter(transactions: TransactionStore, users: 
   router.put('/transactions', async (req: AuthenticatedRequest, res, next) => {
     try {
       const userId = userIdOf(req);
-      if (!userId) { res.status(401).json({ error: 'Sessão inválida.' }); return; }
-      const parsed = bulkSchema.safeParse(req.body);
+      if (!userId) { res.status(401).json({ error: msg(res, 'common.invalidSession') }); return; }
+      const lang = langOf(res);
+      const parsed = bulkSchema(lang).safeParse(req.body, { errorMap: zodErrorMap(lang) });
       if (!parsed.success) {
-        res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Lista de transações inválida.' });
+        res.status(400).json({ error: parsed.error.issues[0]?.message ?? msg(res, 'tx.listInvalid') });
         return;
       }
+      const customSlugs = await categories.slugs(userId);
       const items = await transactions.upsertMany(
         userId,
-        parsed.data.items.map((t) => ({ ...t, category: resolveCategorySlug(t.category, t.description, t.kind) })),
+        parsed.data.items.map((t) => ({ ...t, category: resolveCategorySlug(t.category, t.description, t.kind, customSlugs) })),
       );
       res.json({ items });
     } catch (err) { next(err); }
@@ -173,16 +179,16 @@ export function createTransactionsRouter(transactions: TransactionStore, users: 
   router.post('/transactions/import', async (req: AuthenticatedRequest, res, next) => {
     try {
       const userId = userIdOf(req);
-      if (!userId) { res.status(401).json({ error: 'Sessão inválida.' }); return; }
+      if (!userId) { res.status(401).json({ error: msg(res, 'common.invalidSession') }); return; }
       const content = String(req.body?.content ?? '');
       const filename = String(req.body?.filename ?? '');
       if (!content || content.length > 2 * 1024 * 1024) {
-        res.status(400).json({ error: 'Envie o conteúdo do extrato (OFX ou CSV, até 2 MB).' });
+        res.status(400).json({ error: msg(res, 'tx.importContent') });
         return;
       }
       const parsed = parseStatement(content, filename).slice(0, 500);
       if (!parsed.length) {
-        res.status(422).json({ error: 'Não encontrei transações nesse arquivo. Use OFX ou CSV com data, descrição e valor.' });
+        res.status(422).json({ error: msg(res, 'tx.importEmpty') });
         return;
       }
       // Dedup: pula linhas já importadas (mesmo externalId) — reimportar o extrato
@@ -217,20 +223,21 @@ export function createTransactionsRouter(transactions: TransactionStore, users: 
   router.post('/transactions', async (req: AuthenticatedRequest, res, next) => {
     try {
       const userId = userIdOf(req);
-      if (!userId) { res.status(401).json({ error: 'Sessão inválida.' }); return; }
-      const parsed = transactionItemSchema.safeParse(req.body);
+      if (!userId) { res.status(401).json({ error: msg(res, 'common.invalidSession') }); return; }
+      const lang = langOf(res);
+      const parsed = transactionItemSchema(lang).safeParse(req.body, { errorMap: zodErrorMap(lang) });
       if (!parsed.success) {
-        res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Transação inválida.' });
+        res.status(400).json({ error: parsed.error.issues[0]?.message ?? msg(res, 'tx.invalid') });
         return;
       }
       const data = parsed.data;
       const input = {
         ...data,
-        category: resolveCategorySlug(data.category, data.description, data.kind),
+        category: resolveCategorySlug(data.category, data.description, data.kind, await categories.slugs(userId)),
       };
       const item = await transactions.create(userId, input);
       const limitAlert = input.kind === 'despesa'
-        ? await limitAlertFor(users, transactions, userId, input.category, input.date)
+        ? await limitAlertFor(users, transactions, userId, input.category, input.date, lang)
         : null;
       res.status(201).json({ item, autoCategorized: !data.category, limitAlert });
     } catch (err) { next(err); }
@@ -239,24 +246,25 @@ export function createTransactionsRouter(transactions: TransactionStore, users: 
   router.put('/transactions/:id', async (req: AuthenticatedRequest, res, next) => {
     try {
       const userId = userIdOf(req);
-      if (!userId) { res.status(401).json({ error: 'Sessão inválida.' }); return; }
+      if (!userId) { res.status(401).json({ error: msg(res, 'common.invalidSession') }); return; }
       // Cópia recorrente: o front não reenvia originId na edição — herda do registro
       // para a data futura do lançamento continuar válida.
       const existing = await transactions.findById(userId, String(req.params.id));
       if (existing?.originId && req.body && typeof req.body === 'object' && req.body.originId === undefined) {
         req.body = { ...req.body, originId: existing.originId };
       }
-      const parsed = transactionItemSchema.safeParse(req.body);
+      const lang = langOf(res);
+      const parsed = transactionItemSchema(lang).safeParse(req.body, { errorMap: zodErrorMap(lang) });
       if (!parsed.success) {
-        res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Transação inválida.' });
+        res.status(400).json({ error: parsed.error.issues[0]?.message ?? msg(res, 'tx.invalid') });
         return;
       }
       const data = parsed.data;
       const item = await transactions.update(userId, String(req.params.id), {
         ...data,
-        category: resolveCategorySlug(data.category, data.description, data.kind),
+        category: resolveCategorySlug(data.category, data.description, data.kind, await categories.slugs(userId)),
       });
-      if (!item) { res.status(404).json({ error: 'Transação não encontrada.' }); return; }
+      if (!item) { res.status(404).json({ error: msg(res, 'tx.notFound') }); return; }
       res.json({ item });
     } catch (err) { next(err); }
   });
@@ -264,9 +272,9 @@ export function createTransactionsRouter(transactions: TransactionStore, users: 
   router.delete('/transactions/:id', async (req: AuthenticatedRequest, res, next) => {
     try {
       const userId = userIdOf(req);
-      if (!userId) { res.status(401).json({ error: 'Sessão inválida.' }); return; }
+      if (!userId) { res.status(401).json({ error: msg(res, 'common.invalidSession') }); return; }
       const removed = await transactions.remove(userId, String(req.params.id));
-      if (!removed) { res.status(404).json({ error: 'Transação não encontrada.' }); return; }
+      if (!removed) { res.status(404).json({ error: msg(res, 'tx.notFound') }); return; }
       res.status(204).end();
     } catch (err) { next(err); }
   });

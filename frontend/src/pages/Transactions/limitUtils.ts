@@ -1,4 +1,4 @@
-import { EXPENSE_CATEGORIES, categoryById } from '../../data/transactionCategories';
+import { categoryById, expenseCategories } from '../../data/transactionCategories';
 import type { CategoryBudgetItem } from '../../types/auth';
 import type { Transaction } from '../../types/transactions';
 import { parseIsoMonth, toIsoMonth } from '../../utils/dates';
@@ -112,9 +112,9 @@ export function quickValues(average: number, current: number) {
   return [...new Set(values)].sort((a, b) => a - b);
 }
 
-/** Categorias de despesa que ainda não têm limite. */
-export const categoriesWithoutLimit = (budgets: CategoryBudgetItem[]) =>
-  EXPENSE_CATEGORIES.filter((c) => !budgets.some((b) => b.id === c.id && b.limit > 0));
+/** Categorias de despesa que ainda não têm limite (as da pessoa incluídas, #24). */
+export const categoriesWithoutLimit = (budgets: CategoryBudgetItem[], categories = expenseCategories()) =>
+  categories.filter((c) => !budgets.some((b) => b.id === c.id && b.limit > 0));
 
 /** Item de limite novo ou editado, já com o nome e as cores da categoria. */
 export function budgetItem(id: string, limit: number, previous?: CategoryBudgetItem): CategoryBudgetItem {

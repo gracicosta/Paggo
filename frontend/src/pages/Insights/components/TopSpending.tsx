@@ -1,4 +1,4 @@
-import { EXPENSE_CATEGORIES } from '../../../data/transactionCategories';
+import { categoryById } from '../../../data/transactionCategories';
 import { brl } from '../../../utils/format';
 import styles from '../Insights.module.css';
 import { useT } from '../../../i18n';
@@ -24,7 +24,7 @@ export function TopSpending({ byCategory }: { byCategory: Map<string, number> })
       ) : (
         <ul className={styles.topList}>
           {top.map(([id, value]) => {
-            const cat = EXPENSE_CATEGORIES.find((c) => c.id === id);
+            const cat = categoryById(id);
             return (
               <li key={id}>
                 <div className={styles.topRow}>

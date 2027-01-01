@@ -27,6 +27,8 @@ export const STORAGE_KEYS = {
   /** Respostas do cartão "Seu primeiro mês no Paggo" do Início ("Fazer depois", "Ainda não"). */
   welcome: (userId: string) => `paggo_welcome_${userId}`,
   transactions: (userId: string) => `paggo_transactions_${userId}`,
+  /** Categorias criadas pela pessoa (#24): espelho local até a API responder. */
+  customCategories: (userId: string) => `paggo_custom_categories_${userId}`,
 } as const;
 
 /** Texto salvo na chave, ou null se não existir / não der para ler. */

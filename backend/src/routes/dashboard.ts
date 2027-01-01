@@ -3,8 +3,12 @@ import { requireAuth, userIdOf, type AuthenticatedRequest } from '../middleware/
 import type { TransactionStore } from '../repositories/transactionRepository.js';
 import type { UserStore } from '../repositories/userRepository.js';
 import { billStatus, buildLimitAlert, currentMonthKey, isGoalDeposit, limitStatus } from '../utils/dashboard.js';
+import { langOf, msg, msgOf } from '../utils/i18n.js';
 
-const MONTHS_SHORT = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+const MONTHS_SHORT = {
+  pt: ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'],
+  en: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+} as const;
 
 const monthParam = (raw: unknown) => (/^\d{4}-\d{2}$/.test(String(raw)) ? String(raw) : currentMonthKey());
 
@@ -38,7 +42,7 @@ export function createDashboardRouter(users: UserStore, transactions: Transactio
   router.get('/dashboard/summary', async (req: AuthenticatedRequest, res, next) => {
     try {
       const userId = userIdOf(req);
-      if (!userId) { res.status(401).json({ error: 'Sessão inválida.' }); return; }
+      if (!userId) { res.status(401).json({ error: msg(res, 'common.invalidSession') }); return; }
       const month = monthParam(req.query.month);
 
       const [user, monthTx, prevTx] = await Promise.all([
@@ -46,7 +50,7 @@ export function createDashboardRouter(users: UserStore, transactions: Transactio
         transactions.list(userId, month),
         transactions.list(userId, prevMonthKey(month)),
       ]);
-      if (!user) { res.status(404).json({ error: 'Usuário não encontrado.' }); return; }
+      if (!user) { res.status(404).json({ error: msg(res, 'common.userNotFound') }); return; }
 
       const expenses = monthTx.filter((t) => t.kind === 'despesa');
       const { income, expense } = sums(monthTx);
@@ -66,8 +70,9 @@ export function createDashboardRouter(users: UserStore, transactions: Transactio
         })
         .sort((a, b) => b.used - a.used);
 
+      const lang = langOf(res);
       const alerts = categories
-        .map((c) => buildLimitAlert({ id: c.id, name: c.name, limit: c.limit }, c.spent))
+        .map((c) => buildLimitAlert({ id: c.id, name: c.name, limit: c.limit }, c.spent, lang))
         .filter((a) => a !== null);
 
       res.json({
@@ -93,7 +98,7 @@ export function createDashboardRouter(users: UserStore, transactions: Transactio
   router.get('/dashboard/evolution', async (req: AuthenticatedRequest, res, next) => {
     try {
       const userId = userIdOf(req);
-      if (!userId) { res.status(401).json({ error: 'Sessão inválida.' }); return; }
+      if (!userId) { res.status(401).json({ error: msg(res, 'common.invalidSession') }); return; }
       const months = Math.min(12, Math.max(2, Number(req.query.months) || 3));
       const end = monthParam(req.query.end);
       const all = await transactions.list(userId);
@@ -102,7 +107,7 @@ export function createDashboardRouter(users: UserStore, transactions: Transactio
         const key = addMonthsKey(end, i - (months - 1));
         const monthTx = all.filter((t) => t.date.startsWith(key));
         const { income, expense } = sums(monthTx);
-        return { key, label: MONTHS_SHORT[Number(key.slice(5, 7)) - 1], income, expense, balance: money(income - expense) };
+        return { key, label: MONTHS_SHORT[langOf(res)][Number(key.slice(5, 7)) - 1], income, expense, balance: money(income - expense) };
       });
 
       res.json({ months: series });
@@ -116,13 +121,13 @@ export function createDashboardRouter(users: UserStore, transactions: Transactio
   router.get('/bills', async (req: AuthenticatedRequest, res, next) => {
     try {
       const userId = userIdOf(req);
-      if (!userId) { res.status(401).json({ error: 'Sessão inválida.' }); return; }
+      if (!userId) { res.status(401).json({ error: msg(res, 'common.invalidSession') }); return; }
       const user = await users.findById(userId);
-      if (!user) { res.status(404).json({ error: 'Usuário não encontrado.' }); return; }
+      if (!user) { res.status(404).json({ error: msg(res, 'common.userNotFound') }); return; }
 
       const month = currentMonthKey();
       const items = user.profile.fixedBills
-        .map((b) => ({ ...b, ...billStatus(b.dueDay, new Date(), b.paidMonth === month) }))
+        .map((b) => ({ ...b, ...billStatus(b.dueDay, new Date(), b.paidMonth === month, langOf(res)) }))
         .sort((a, b) => a.daysUntilDue - b.daysUntilDue);
 
       res.json({ items });
@@ -136,13 +141,13 @@ export function createDashboardRouter(users: UserStore, transactions: Transactio
   router.get('/reminders', async (req: AuthenticatedRequest, res, next) => {
     try {
       const userId = userIdOf(req);
-      if (!userId) { res.status(401).json({ error: 'Sessão inválida.' }); return; }
+      if (!userId) { res.status(401).json({ error: msg(res, 'common.invalidSession') }); return; }
       const user = await users.findById(userId);
-      if (!user) { res.status(404).json({ error: 'Usuário não encontrado.' }); return; }
+      if (!user) { res.status(404).json({ error: msg(res, 'common.userNotFound') }); return; }
 
       const month = currentMonthKey();
       const items = user.profile.fixedBills
-        .map((b) => ({ id: b.id, title: b.title, value: b.value, dueDay: b.dueDay, ...billStatus(b.dueDay, new Date(), b.paidMonth === month) }))
+        .map((b) => ({ id: b.id, title: b.title, value: b.value, dueDay: b.dueDay, ...billStatus(b.dueDay, new Date(), b.paidMonth === month, langOf(res)) }))
         .filter((b) => b.code === 'overdue' || (b.code === 'pending' && b.daysUntilDue <= 3) || b.code === 'today')
         .sort((a, b) => a.daysUntilDue - b.daysUntilDue);
 
@@ -154,15 +159,15 @@ export function createDashboardRouter(users: UserStore, transactions: Transactio
   router.get('/subscriptions', async (req: AuthenticatedRequest, res, next) => {
     try {
       const userId = userIdOf(req);
-      if (!userId) { res.status(401).json({ error: 'Sessão inválida.' }); return; }
+      if (!userId) { res.status(401).json({ error: msg(res, 'common.invalidSession') }); return; }
       const user = await users.findById(userId);
-      if (!user) { res.status(404).json({ error: 'Usuário não encontrado.' }); return; }
+      if (!user) { res.status(404).json({ error: msg(res, 'common.userNotFound') }); return; }
 
       // Assinatura é cobrada sozinha no cartão: dia que já passou = cobrada, nunca "vencida".
       const today = new Date();
       const items = user.profile.subscriptions.map((s) => {
-        const st = billStatus(s.dueDay, today, s.dueDay < today.getDate());
-        return { ...s, ...st, label: st.code === 'paid' ? `Cobrada dia ${s.dueDay}` : st.label };
+        const st = billStatus(s.dueDay, today, s.dueDay < today.getDate(), langOf(res));
+        return { ...s, ...st, label: st.code === 'paid' ? msgOf(langOf(res), 'bill.chargedOn', { day: s.dueDay }) : st.label };
       });
       const monthlyTotal = money(items.reduce((s, i) => s + i.price, 0));
 

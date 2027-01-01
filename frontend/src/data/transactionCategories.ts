@@ -18,6 +18,8 @@ import { LuBanknote, LuBarcode, LuCreditCard, LuLandmark } from 'react-icons/lu'
 import type { PaymentMethod, TransactionKind } from '../types/transactions';
 import { tr } from '../i18n';
 import { categoryMsg, legacyBudgetMsg, paymentMsg } from '../i18n/messages/categories';
+import { customCategoryIcon } from './customCategoryIcons';
+import { getCustomCategories } from '../services/categoriesService';
 
 export interface TransactionCategory {
   id: string;
@@ -68,9 +70,34 @@ export const INCOME_CATEGORIES: TransactionCategory[] = [
 
 export const ALL_CATEGORIES = [...EXPENSE_CATEGORIES, ...INCOME_CATEGORIES];
 
+/**
+ * Categorias que a pessoa criou (#24), como `TransactionCategory`: o id é o slug
+ * `custom-*` (o que fica salvo na transação) e o nome é sempre o que ela digitou —
+ * não traduz em inglês.
+ */
+export const customCategories = (): TransactionCategory[] =>
+  getCustomCategories().map((c) => ({
+    id: c.slug,
+    label: c.name,
+    kind: 'despesa',
+    icon: customCategoryIcon(c.icon),
+    color: c.color,
+  }));
+
+/**
+ * Despesas do "Em quê?": as do app, as da pessoa antes e "Outros" sempre por último.
+ * Receitas não ganham categorias novas.
+ */
+export const expenseCategories = (): TransactionCategory[] => [
+  ...EXPENSE_CATEGORIES.filter((c) => c.id !== 'outros'),
+  ...customCategories(),
+  FALLBACK,
+];
+
 const FALLBACK: TransactionCategory = category('outros', 'despesa', FaBox, '#0f766e');
 
-export const categoryById = (id: string) => ALL_CATEGORIES.find((c) => c.id === id) ?? FALLBACK;
+export const categoryById = (id: string) =>
+  ALL_CATEGORIES.find((c) => c.id === id) ?? customCategories().find((c) => c.id === id) ?? FALLBACK;
 
 /**
  * Nome de um limite por categoria. O nome fica salvo no perfil (em português, desde o onboarding):
@@ -85,11 +112,13 @@ export function budgetName(id: string, savedName: string) {
 }
 
 /** Posição da categoria na lista, usada para escolher a cor nas paletas de daltonismo. */
-export const categoryIndex = (id: string) =>
-  Math.max(
-    0,
-    ALL_CATEGORIES.findIndex((c) => c.id === id),
-  );
+export const categoryIndex = (id: string) => {
+  const fixed = ALL_CATEGORIES.findIndex((c) => c.id === id);
+  if (fixed >= 0) return fixed;
+  const custom = customCategories().findIndex((c) => c.id === id);
+  // As criadas pela pessoa vêm depois das do app: mesma cor estável nas paletas
+  return custom >= 0 ? ALL_CATEGORIES.length + custom : 0;
+};
 
 /** Formas de pagamento, cada uma com ícone e cor para o menu "Como pagou?". */
 const method = (id: PaymentMethod & keyof typeof paymentMsg, icon: IconType, color: string) => ({
@@ -138,6 +167,11 @@ export function suggestCategory(description: string, kind: TransactionKind): str
   const table = kind === 'receita' ? INCOME_KEYWORDS : EXPENSE_KEYWORDS;
   for (const [slug, keywords] of table) {
     if (keywords.some((k) => text.includes(k))) return slug;
+  }
+  // Nome de categoria criada pela pessoa na descrição → sugere ela (o servidor faz igual)
+  if (kind === 'despesa') {
+    const own = getCustomCategories().find((c) => c.name.length >= 3 && text.includes(c.name.toLowerCase()));
+    if (own) return own.slug;
   }
   return '';
 }

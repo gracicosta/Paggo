@@ -1174,3 +1174,14 @@
     display: none;
   }
 }
+
+/* "+ Criar" no fim do "Em quê?" (#24) */
+.catBtnCreate {
+  border-style: dashed;
+  color: var(--link);
+}
+
+.catBtnCreate .catIcon {
+  background: var(--soft);
+  color: var(--link);
+}

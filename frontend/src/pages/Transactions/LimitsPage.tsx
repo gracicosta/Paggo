@@ -6,6 +6,7 @@ import { useFinance, useMonthFinance } from '../../context/FinanceContext';
 import { categoryById } from '../../data/transactionCategories';
 import { useAuth } from '../../context/AuthContext';
 import { FREE_CATEGORY_LIMITS, premiumPrice, userPlan } from '../../data/plans';
+import { useCategories } from '../../hooks/useCategories';
 import { useFontStep } from '../../hooks/useFontStep';
 import { useToast } from '../../hooks/useToast';
 import type { PaletteId } from '../../types/prefs';
@@ -79,7 +80,8 @@ export function LimitsPage({ month, palette, dark, onViewChange }: LimitsPagePro
   const totals = limitTotals(rows);
   const days = daysLeft(keys.current);
   const tip = limitTip(rows, days);
-  const free = categoriesWithoutLimit(profileBudgets);
+  const categories = useCategories('despesa');
+  const free = categoriesWithoutLimit(profileBudgets, categories);
   // Plano grátis: limites em até 3 categorias (o servidor também barra)
   const { user } = useAuth();
   const limitsFull =

@@ -41,6 +41,25 @@ const INCOME_KEYWORDS: Array<[string, string[]]> = [
 
 const norm = (text: string) => ` ${text.toLowerCase()} `;
 
+/** Prefixo das categorias criadas pela pessoa — nunca colide com os slugs do app. */
+export const CUSTOM_CATEGORY_PREFIX = 'custom-';
+
+export const isCustomCategorySlug = (slug: string) => slug.startsWith(CUSTOM_CATEGORY_PREFIX);
+
+/**
+ * Slug a partir do nome digitado: minúsculas, sem acento, espaços viram '-'.
+ * "Minhas Férias!" → "minhas-ferias". Pode devolver vazio (nome só de símbolos).
+ */
+export function slugifyCategory(name: string): string {
+  return name
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 40);
+}
+
 /**
  * Sugere a categoria pela descrição. Devolve o slug da categoria
  * ('outros' / 'outrasEntradas' quando nenhuma palavra-chave bate).
@@ -54,8 +73,16 @@ export function suggestCategory(description: string, kind: TransactionKindApi): 
   return kind === 'receita' ? 'outrasEntradas' : 'outros';
 }
 
-/** Só aceita categoria conhecida; desconhecida cai para a sugestão pela descrição. */
-export function resolveCategorySlug(category: string | undefined, description: string, kind: TransactionKindApi): string {
-  if (category && CATEGORY_NAMES[category]) return category;
+/**
+ * Só aceita categoria conhecida ou uma que a pessoa criou (`customSlugs`);
+ * desconhecida cai para a sugestão pela descrição.
+ */
+export function resolveCategorySlug(
+  category: string | undefined,
+  description: string,
+  kind: TransactionKindApi,
+  customSlugs?: ReadonlySet<string>,
+): string {
+  if (category && (CATEGORY_NAMES[category] || customSlugs?.has(category))) return category;
   return suggestCategory(description, kind);
 }

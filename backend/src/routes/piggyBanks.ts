@@ -6,22 +6,25 @@ import type { UserStore } from '../repositories/userRepository.js';
 import type { PiggyBankItemModel } from '../types/domain.js';
 // Mesma regra do POST /onboarding
 import { FREE_ACTIVE_GOALS } from '../utils/planLimits.js';
+import { fmtMoney, langOf, msg, msgOf, zodErrorMap, type Lang } from '../utils/i18n.js';
 
 const todayIso = () => new Date().toISOString().slice(0, 10);
 
-const createSchema = z.object({
-  title: z.string().trim().min(1).max(60),
-  description: z.string().trim().max(120).default(''),
-  goalAmount: z.number().positive('Informe quanto quer juntar.'),
-  deadline: z.string().regex(/^\d{4}-\d{2}$/).optional(),
-  iconType: z.string().optional(),
-  progressColor: z.string().default('#7c3aed'),
-});
+const createSchema = (lang: Lang) =>
+  z.object({
+    title: z.string().trim().min(1).max(60),
+    description: z.string().trim().max(120).default(''),
+    goalAmount: z.number().positive(msgOf(lang, 'validation.goalAmount')),
+    deadline: z.string().regex(/^\d{4}-\d{2}$/).optional(),
+    iconType: z.string().optional(),
+    progressColor: z.string().default('#7c3aed'),
+  });
 
-const moveSchema = z.object({
-  amount: z.number().positive('Informe um valor maior que zero.'),
-  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
-});
+const moveSchema = (lang: Lang) =>
+  z.object({
+    amount: z.number().positive(msgOf(lang, 'common.amountPositive')),
+    date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  });
 
 const progressOf = (saved: number, goal: number) => (goal > 0 ? Math.min(100, Math.round((saved / goal) * 100)) : 0);
 
@@ -46,9 +49,9 @@ export function createPiggyBanksRouter(users: UserStore, transactions: Transacti
   router.get('/piggy-banks', async (req: AuthenticatedRequest, res, next) => {
     try {
       const userId = userIdOf(req);
-      if (!userId) { res.status(401).json({ error: 'Sessão inválida.' }); return; }
+      if (!userId) { res.status(401).json({ error: msg(res, 'common.invalidSession') }); return; }
       const user = await users.findById(userId);
-      if (!user) { res.status(404).json({ error: 'Usuário não encontrado.' }); return; }
+      if (!user) { res.status(404).json({ error: msg(res, 'common.userNotFound') }); return; }
       const items = user.profile.piggyBanks.map((g) => ({
         ...g,
         left: Math.max(0, g.goalAmount - g.savedAmount),
@@ -63,18 +66,19 @@ export function createPiggyBanksRouter(users: UserStore, transactions: Transacti
   router.post('/piggy-banks', async (req: AuthenticatedRequest, res, next) => {
     try {
       const userId = userIdOf(req);
-      if (!userId) { res.status(401).json({ error: 'Sessão inválida.' }); return; }
-      const parsed = createSchema.safeParse(req.body);
+      if (!userId) { res.status(401).json({ error: msg(res, 'common.invalidSession') }); return; }
+      const lang = langOf(res);
+      const parsed = createSchema(lang).safeParse(req.body, { errorMap: zodErrorMap(lang) });
       if (!parsed.success) {
-        res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Dados da meta inválidos.' });
+        res.status(400).json({ error: parsed.error.issues[0]?.message ?? msg(res, 'goal.invalidData') });
         return;
       }
       const user = await users.findById(userId);
-      if (!user) { res.status(404).json({ error: 'Usuário não encontrado.' }); return; }
+      if (!user) { res.status(404).json({ error: msg(res, 'common.userNotFound') }); return; }
 
       const active = user.profile.piggyBanks.filter((g) => !(g.goalAmount > 0 && g.savedAmount >= g.goalAmount));
       if (user.plan === 'free' && active.length >= FREE_ACTIVE_GOALS) {
-        res.status(403).json({ error: `No plano grátis são até ${FREE_ACTIVE_GOALS} cofrinhos em andamento. Conclua uma meta ou conheça o Premium.` });
+        res.status(403).json({ error: msg(res, 'plan.goals', { n: FREE_ACTIVE_GOALS }) });
         return;
       }
 
@@ -104,22 +108,23 @@ export function createPiggyBanksRouter(users: UserStore, transactions: Transacti
   const move = (kind: 'deposit' | 'withdraw') => async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
     try {
       const userId = userIdOf(req);
-      if (!userId) { res.status(401).json({ error: 'Sessão inválida.' }); return; }
-      const parsed = moveSchema.safeParse(req.body);
+      if (!userId) { res.status(401).json({ error: msg(res, 'common.invalidSession') }); return; }
+      const lang = langOf(res);
+      const parsed = moveSchema(lang).safeParse(req.body, { errorMap: zodErrorMap(lang) });
       if (!parsed.success) {
-        res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Valor inválido.' });
+        res.status(400).json({ error: parsed.error.issues[0]?.message ?? msg(res, 'common.invalidValue') });
         return;
       }
       const user = await users.findById(userId);
-      if (!user) { res.status(404).json({ error: 'Usuário não encontrado.' }); return; }
+      if (!user) { res.status(404).json({ error: msg(res, 'common.userNotFound') }); return; }
 
       const id = Number(req.params.id);
       const goal = user.profile.piggyBanks.find((g) => g.id === id);
-      if (!goal) { res.status(404).json({ error: 'Cofrinho não encontrado.' }); return; }
+      if (!goal) { res.status(404).json({ error: msg(res, 'goal.notFound') }); return; }
 
       // Não dá para tirar mais do que está guardado (senão vira "entrada" de dinheiro que não existe)
       if (kind === 'withdraw' && parsed.data.amount > goal.savedAmount + 0.005) {
-        res.status(400).json({ error: `Esta meta tem R$ ${goal.savedAmount.toFixed(2).replace('.', ',')}. Dá para tirar até esse valor.` });
+        res.status(400).json({ error: msg(res, 'goal.withdrawMax', { amount: fmtMoney(goal.savedAmount, lang) }) });
         return;
       }
 

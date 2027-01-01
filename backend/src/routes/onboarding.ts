@@ -4,6 +4,7 @@ import { requireAuth, type AuthenticatedRequest } from '../middleware/auth.js';
 import { toPublicUser, type UserStore } from '../repositories/userRepository.js';
 import { sanitizeForAi } from '../utils/lgpd.js';
 import { freePlanViolation } from '../utils/planLimits.js';
+import { langOf, msg, zodErrorMap } from '../utils/i18n.js';
 
 const fixedBillSchema = z.object({
   id: z.string(),
@@ -89,24 +90,25 @@ export function createOnboardingRouter(store: UserStore): Router {
     try {
       const userId = req.auth?.sub;
       if (!userId) {
-        res.status(401).json({ error: 'Sessão inválida.' });
+        res.status(401).json({ error: msg(res, 'common.invalidSession') });
         return;
       }
 
-      const parsed = onboardingPayloadSchema.safeParse(req.body);
+      const lang = langOf(res);
+      const parsed = onboardingPayloadSchema.safeParse(req.body, { errorMap: zodErrorMap(lang) });
       if (!parsed.success) {
-        res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Dados de onboarding inválidos.' });
+        res.status(400).json({ error: parsed.error.issues[0]?.message ?? msg(res, 'onboarding.invalid') });
         return;
       }
 
       // Plano grátis: o perfil inteiro passa por aqui (limites, assinaturas, cofrinhos), então a regra fica aqui também
       const current = await store.findById(userId);
       if (!current) {
-        res.status(404).json({ error: 'Usuário não encontrado.' });
+        res.status(404).json({ error: msg(res, 'common.userNotFound') });
         return;
       }
       if (current.plan !== 'premium') {
-        const violation = freePlanViolation(current.profile, parsed.data);
+        const violation = freePlanViolation(current.profile, parsed.data, lang);
         if (violation) {
           res.status(403).json({ error: violation, planLimit: true });
           return;
