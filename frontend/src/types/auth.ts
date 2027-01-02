@@ -125,4 +125,6 @@ export interface AuthUser {
   phoneMasked?: string;
   /** Plano da conta (sem o campo = grátis; veja data/plans.ts). */
   plan?: 'free' | 'premium';
+  /** Lembretes de boleto por e-mail (sem o campo = ligados). Desliga em Configurações → Avisos (#13). */
+  emailReminders?: boolean;
 }

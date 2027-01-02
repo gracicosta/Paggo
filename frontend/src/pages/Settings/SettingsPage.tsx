@@ -115,9 +115,24 @@ function onRadioKeys(e: KeyboardEvent<HTMLDivElement>) {
  * do menu do perfil.
  */
 export function SettingsPage({ dark, onToggleTheme }: { dark: boolean; onToggleTheme: () => void }) {
-  const { user, logout } = useAuth();
+  const { user, logout, saveEmailReminders } = useAuth();
   const { prefs, updatePrefs } = usePrefs();
   const [dialog, setDialog] = useState<ProfileDialog>(null);
+  // Lembretes por e-mail (#13): sem o campo = ligados
+  const emailOn = user?.emailReminders !== false;
+  const [emailBusy, setEmailBusy] = useState(false);
+  const [emailError, setEmailError] = useState(false);
+  const toggleEmail = async () => {
+    setEmailBusy(true);
+    setEmailError(false);
+    try {
+      await saveEmailReminders(!emailOn);
+    } catch {
+      setEmailError(true);
+    } finally {
+      setEmailBusy(false);
+    }
+  };
   // A conta demo é compartilhada com a banca: não troca senha, WhatsApp nem é excluída
   const demo = isDemoSession();
   const maxStep = FONT_STEPS.length - 1;
@@ -414,6 +429,20 @@ export function SettingsPage({ dark, onToggleTheme }: { dark: boolean; onToggleT
                   {t(user?.hasPhone ? m.swap : m.turnOn)}
                 </Button>
               </Row>
+              <Row
+                label={t(m.emailReminders)}
+                text={t(emailOn ? m.emailRemindersOnText : m.emailRemindersOffText)}
+              >
+                <span className={`${st.status} ${emailOn ? st.statusOn : ''}`}>{t(emailOn ? m.on : m.off)}</span>
+                <Button variant="secondary" onClick={toggleEmail} disabled={emailBusy} aria-busy={emailBusy || undefined}>
+                  {t(emailOn ? m.turnOff : m.turnOn)}
+                </Button>
+              </Row>
+              {emailError && (
+                <p className={st.danger} role="alert">
+                  {t(m.emailRemindersError)}
+                </p>
+              )}
             </motion.section>
           )}
 

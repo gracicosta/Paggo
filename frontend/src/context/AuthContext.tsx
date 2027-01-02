@@ -22,6 +22,8 @@ interface AuthContextType {
   saveWhatsAppPhone: (phone: string) => Promise<import('../services/authService').SavePhoneResult>;
   /** Confirma o WhatsApp com o código de 6 dígitos recebido na mensagem. */
   verifyWhatsAppCode: (code: string) => Promise<AuthUser>;
+  /** Liga/desliga os lembretes de boleto por e-mail (#13). */
+  saveEmailReminders: (enabled: boolean) => Promise<void>;
   /** true quando a última gravação do perfil não chegou ao servidor. */
   profileSyncPending: boolean;
   /** Reenvia o perfil que falhou. */
@@ -128,6 +130,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return updated;
   };
 
+  const saveEmailReminders = async (enabled: boolean) => {
+    persistUser(await authService.saveEmailRemindersRemote(enabled));
+  };
+
   const logout = () => {
     // Revoga o token no servidor (denylist); a limpeza local acontece mesmo se a API falhar.
     authService.logoutRemote().catch(() => {});
@@ -146,6 +152,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         saveFinancialProfile,
         saveWhatsAppPhone,
         verifyWhatsAppCode,
+        saveEmailReminders,
         profileSyncPending: pendingProfile !== null,
         retryProfileSync,
         logout,

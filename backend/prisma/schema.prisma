@@ -58,6 +58,14 @@ model User {
 
   isConfigured       Boolean       @default(false) @map("is_configured")
   plan               UserPlan      @default(free)
+  /** Id da assinatura no Mercado Pago (preapproval) — usado no cancelamento e no webhook. */
+  mpPreapprovalId    String?       @map("mp_preapproval_id")
+  /** Próxima cobrança (ou fim do período pago quando a assinatura foi cancelada). */
+  premiumRenewsAt    DateTime?     @map("premium_renews_at")
+  /** false depois do cancelamento: a pessoa continua Premium até premiumRenewsAt. */
+  premiumAutoRenew   Boolean       @default(false) @map("premium_auto_renew")
+  /** LGPD: a pessoa pode desligar os lembretes por e-mail (Configurações → Avisos). */
+  emailReminders     Boolean       @default(true) @map("email_reminders")
   /** Idioma preferido ("pt" | "en") — guia e-mails e lembretes agendados. */
   language           String        @default("pt")
   /** E-mail confirmado via link/ticket; contas Google nascem verificadas. */
