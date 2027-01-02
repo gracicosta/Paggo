@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { LuCheck } from 'react-icons/lu';
 import { CUSTOM_ICONS } from '../../data/customCategoryIcons';
 import { useT } from '../../i18n';
-import { customMsg } from '../../i18n/messages/categories';
+import { customIconMsg, customMsg } from '../../i18n/messages/categories';
 import { txCommonMsg as tc } from '../../i18n/messages/transactions';
 import type { CustomCategory } from '../../services/categoriesService';
 import { Button } from '../ui/Button';
@@ -26,7 +26,7 @@ export function CategoryDialog({ editing, error, busy, onSubmit, onClose }: Prop
   const [icon, setIcon] = useState(editing?.icon ?? CUSTOM_ICONS[0].id);
   const [tried, setTried] = useState(false);
 
-  const nameError = tried && !name.trim() ? t(customMsg.nameLabel) : '';
+  const nameError = tried && !name.trim() ? t(customMsg.nameRequired) : '';
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -47,11 +47,12 @@ export function CategoryDialog({ editing, error, busy, onSubmit, onClose }: Prop
             placeholder={t(customMsg.namePlaceholder)}
             value={name}
             aria-invalid={Boolean(nameError)}
+            aria-describedby={nameError ? 'custom-name-error' : undefined}
             onChange={(e) => setName(e.target.value)}
           />
         </label>
         {nameError && (
-          <p className={styles.errorText} role="alert">
+          <p className={styles.errorText} role="alert" id="custom-name-error">
             {nameError}
           </p>
         )}
@@ -63,12 +64,15 @@ export function CategoryDialog({ editing, error, busy, onSubmit, onClose }: Prop
           {CUSTOM_ICONS.map((opt) => {
             const Icon = opt.icon;
             const on = icon === opt.id;
+            const label = opt.id in customIconMsg ? t(customIconMsg[opt.id as keyof typeof customIconMsg]) : opt.id;
             return (
               <button
                 key={opt.id}
                 type="button"
                 role="radio"
                 aria-checked={on}
+                aria-label={label}
+                title={label}
                 className={`${styles.iconBtn} ${on ? styles.iconBtnOn : ''}`}
                 onClick={() => setIcon(opt.id)}
               >
