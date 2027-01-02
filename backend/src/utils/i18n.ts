@@ -294,9 +294,29 @@ export const messages = {
     pt: 'Não consegui enviar o lembrete agora. Tente de novo em instantes.',
     en: "We couldn't send the reminder now. Try again in a moment.",
   },
+  'rem.prefInvalid': {
+    pt: 'Envie "enabled" como verdadeiro ou falso.',
+    en: 'Send "enabled" as true or false.',
+  },
   'rem.whatsappCode': {
     pt: (v) => `Seu código de confirmação do Paggo: ${v.code} (vale por 10 min)`,
     en: (v) => `Your Paggo confirmation code: ${v.code} (valid for 10 min)`,
+  },
+
+  /* Assinatura Premium (Mercado Pago) */
+  'billing.unavailable': {
+    pt: 'O pagamento ainda não está disponível. Tente de novo em instantes.',
+    en: "Payments aren't available yet. Try again in a moment.",
+  },
+  'billing.alreadyActive': { pt: 'Sua assinatura Premium já está ativa.', en: 'Your Premium subscription is already active.' },
+  'billing.checkoutFailed': {
+    pt: 'Não consegui abrir a página de pagamento agora. Tente de novo em instantes.',
+    en: "I couldn't open the checkout page now. Try again in a moment.",
+  },
+  'billing.nothingToCancel': { pt: 'Não há assinatura ativa para cancelar.', en: 'There is no active subscription to cancel.' },
+  'billing.cancelFailed': {
+    pt: 'Não consegui cancelar agora. Tente de novo em instantes.',
+    en: "I couldn't cancel it now. Try again in a moment.",
   },
 
   /* Categorias personalizadas */
