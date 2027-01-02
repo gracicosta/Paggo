@@ -51,8 +51,8 @@ export const profileMsg = {
     en: 'Current WhatsApp: {phone}. Enter a new number to change it, or leave it empty to remove it.',
   },
   intro: {
-    pt: 'Digite seu WhatsApp com DDD para receber lembretes de boletos e das suas metas. Sem número cadastrado, os lembretes vão por e-mail.',
-    en: 'Enter your WhatsApp with area code to get reminders about bills and your goals. Without a number, reminders go by email.',
+    pt: 'Digite seu WhatsApp com DDD para receber lembretes de boletos e das suas metas. Sem número cadastrado, os lembretes vão por e-mail (dá para desligar em Configurações → Avisos).',
+    en: 'Enter your WhatsApp with area code to get reminders about bills and your goals. Without a number, reminders go by email (you can turn them off in Settings → Reminders).',
   },
   phone: { pt: 'WhatsApp com DDD', en: 'WhatsApp with area code' },
   privacy: { pt: 'Usamos seu número só para enviar os lembretes que você pedir. Nada de propaganda.', en: 'We only use your number to send the reminders you ask for. No ads.' },
