@@ -27,6 +27,7 @@ export const customMsg = {
   newTitle: { pt: 'Nova categoria', en: 'New category' },
   editTitle: { pt: 'Editar categoria', en: 'Edit category' },
   nameLabel: { pt: 'Nome', en: 'Name' },
+  nameRequired: { pt: 'Digite um nome para a categoria.', en: 'Type a name for the category.' },
   namePlaceholder: { pt: 'Ex.: Pets, Viagens, Vó', en: 'e.g. Pets, Trips, Grandma' },
   iconLabel: { pt: 'Escolha um ícone', en: 'Pick an icon' },
   create: { pt: 'Criar', en: 'Create' },
@@ -47,6 +48,26 @@ export const customMsg = {
   },
   deleteAction: { pt: 'Excluir', en: 'Delete' },
   empty: { pt: 'Nenhuma categoria sua ainda.', en: 'No custom categories yet.' },
+} satisfies Messages;
+
+/** Nome de cada ícone da "Nova categoria", lido pelo leitor de tela (ids de data/customCategoryIcons.ts). */
+export const customIconMsg = {
+  paw: { pt: 'Patinha', en: 'Paw' },
+  cart: { pt: 'Carrinho', en: 'Cart' },
+  plane: { pt: 'Avião', en: 'Plane' },
+  gift: { pt: 'Presente', en: 'Gift' },
+  gym: { pt: 'Academia', en: 'Gym' },
+  tools: { pt: 'Ferramenta', en: 'Tools' },
+  baby: { pt: 'Bebê', en: 'Baby' },
+  cat: { pt: 'Gato', en: 'Cat' },
+  dog: { pt: 'Cachorro', en: 'Dog' },
+  leaf: { pt: 'Folha', en: 'Leaf' },
+  music: { pt: 'Música', en: 'Music' },
+  book: { pt: 'Livro', en: 'Book' },
+  tshirt: { pt: 'Camiseta', en: 'T-shirt' },
+  bike: { pt: 'Bicicleta', en: 'Bike' },
+  camera: { pt: 'Câmera', en: 'Camera' },
+  beach: { pt: 'Praia', en: 'Beach' },
 } satisfies Messages;
 
 export const paymentMsg = {

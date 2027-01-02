@@ -20,6 +20,7 @@ export const premiumMsg = {
   rowChart: { pt: 'Gráfico do saldo', en: 'Balance chart' },
   rowAiPlan: { pt: 'Plano da IA', en: 'AI plan' },
   rowChat: { pt: 'Perguntas ao assistente', en: 'Assistant questions' },
+  rowCategories: { pt: 'Categorias suas', en: 'Your own categories' },
   rowA11y: { pt: 'Acessibilidade e idiomas', en: 'Accessibility and languages' },
   months: { pt: '{n} meses', en: '{n} months' },
   perMonthN: { pt: '{n} por mês', en: '{n} a month' },

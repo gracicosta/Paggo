@@ -63,7 +63,7 @@
   margin: 0;
   font-size: 0.85em;
   font-weight: 600;
-  color: var(--danger, #dc2626);
+  color: var(--bad);
 }
 
 .actions {

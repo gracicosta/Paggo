@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useId, useRef } from 'react';
 import { LuX } from 'react-icons/lu';
 import styles from './Modal.module.css';
 import { useT } from '../../i18n';
@@ -14,10 +14,18 @@ interface Props {
   size?: 'sm' | 'md';
 }
 
+/**
+ * Janelas abertas, da de baixo para a de cima. Uma janela pode abrir outra por cima
+ * (ex.: "Nova categoria" dentro de "Nova despesa", no celular): só a de cima responde ao Esc e ao Tab.
+ */
+const openStack: object[] = [];
+
 /** Janela por cima da tela. Fecha com Esc, no X ou clicando fora; o foco volta para onde estava. */
 export function Modal({ title, onClose, children, role = 'dialog', size = 'md' }: Props) {
   const t = useT();
   const boxRef = useRef<HTMLDivElement>(null);
+  // Cada janela tem o próprio id de título (duas abertas não podem repetir o mesmo id)
+  const titleId = useId();
   const closeRef = useRef(onClose);
   useEffect(() => {
     closeRef.current = onClose;
@@ -32,7 +40,11 @@ export function Modal({ title, onClose, children, role = 'dialog', size = 'md' }
       box?.querySelector<HTMLElement>('input, select, button:not([data-close])');
     first?.focus();
 
+    const me = {};
+    openStack.push(me);
     const onKey = (e: KeyboardEvent) => {
+      // Só a janela de cima: o Esc não fecha as de baixo junto (e não perde o que foi digitado nelas)
+      if (openStack[openStack.length - 1] !== me) return;
       if (e.key === 'Escape') closeRef.current();
       if (e.key !== 'Tab' || !box) return;
       // Mantém o Tab dentro da janela
@@ -53,6 +65,7 @@ export function Modal({ title, onClose, children, role = 'dialog', size = 'md' }
     const overflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     return () => {
+      openStack.splice(openStack.indexOf(me), 1);
       document.removeEventListener('keydown', onKey);
       document.body.style.overflow = overflow;
       previous?.focus?.();
@@ -66,10 +79,10 @@ export function Modal({ title, onClose, children, role = 'dialog', size = 'md' }
         className={`${styles.modal} ${size === 'sm' ? styles.modalSm : ''}`}
         role={role}
         aria-modal="true"
-        aria-labelledby="paggo-modal-title"
+        aria-labelledby={titleId}
       >
         <header className={styles.modalHead}>
-          <h2 id="paggo-modal-title">{title}</h2>
+          <h2 id={titleId}>{title}</h2>
           <button type="button" data-close className={styles.closeBtn} onClick={onClose} aria-label={t(commonMsg.close)}>
             <LuX size={18} />
           </button>
