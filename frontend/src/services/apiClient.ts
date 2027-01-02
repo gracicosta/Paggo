@@ -16,9 +16,13 @@ export class ApiError extends Error {
 }
 
 export class ApiUnavailableError extends Error {
-  constructor(message = tr(systemMsg.serverDown)) {
+  /** Código que o próprio servidor mandou junto do 502/503/504, quando foi ele quem respondeu (ex.: 'not_configured'). */
+  readonly code?: string;
+
+  constructor(message = tr(systemMsg.serverDown), code?: string) {
     super(message);
     this.name = 'ApiUnavailableError';
+    this.code = code;
   }
 }
 
@@ -96,7 +100,11 @@ export async function apiRequest<T>(
 
   // Proxy Vite retorna 502/503/504 quando o backend Node.js não está rodando localmente
   if (response.status >= 502 && response.status <= 504) {
-    throw new ApiUnavailableError();
+    // Continua sendo "servidor indisponível" para todas as telas; só guarda o código, se o servidor mandou um
+    const body = (response.headers.get('content-type') ?? '').includes('application/json')
+      ? ((await response.json().catch(() => null)) as { code?: unknown } | null)
+      : null;
+    throw new ApiUnavailableError(undefined, typeof body?.code === 'string' ? body.code : undefined);
   }
 
   const contentType = response.headers.get('content-type') ?? '';

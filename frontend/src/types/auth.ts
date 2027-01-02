@@ -125,4 +125,10 @@ export interface AuthUser {
   phoneMasked?: string;
   /** Plano da conta (sem o campo = grátis; veja data/plans.ts). */
   plan?: 'free' | 'premium';
+  /** Premium pago: dia da próxima cobrança (ISO). Com a renovação cancelada, é o último dia do Premium (#23). */
+  premiumRenewsAt?: string;
+  /** false = cancelou a renovação; continua Premium até premiumRenewsAt. */
+  premiumAutoRenew?: boolean;
+  /** Lembretes de boleto por e-mail (sem o campo = ligados). Desliga em Configurações → Avisos (#13). */
+  emailReminders?: boolean;
 }

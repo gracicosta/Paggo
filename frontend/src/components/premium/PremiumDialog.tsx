@@ -29,6 +29,7 @@ export function PremiumDialog({ reason, onClose }: { reason?: PremiumReason; onC
   const t = useT();
   const [busy, setBusy] = useState(false);
   const [soon, setSoon] = useState(false);
+  const [failed, setFailed] = useState(false);
   const price = premiumPrice();
 
   const rows: Row[] = [
@@ -53,13 +54,16 @@ export function PremiumDialog({ reason, onClose }: { reason?: PremiumReason; onC
 
   const subscribe = async () => {
     setBusy(true);
-    const url = await startPremiumCheckout();
-    if (url) {
-      window.location.assign(url);
+    setFailed(false);
+    const res = await startPremiumCheckout();
+    if ('url' in res) {
+      window.location.assign(res.url);
       return;
     }
     setBusy(false);
-    setSoon(true);
+    // "em breve" some com o botão; uma falha deixa tentar de novo
+    if (res.error === 'soon') setSoon(true);
+    else setFailed(true);
   };
 
   return (
@@ -111,6 +115,11 @@ export function PremiumDialog({ reason, onClose }: { reason?: PremiumReason; onC
       {soon && (
         <p className={styles.soon} role="status">
           {t(m.soon)}
+        </p>
+      )}
+      {failed && (
+        <p className={styles.reason} role="alert">
+          {t(m.failed)}
         </p>
       )}
 

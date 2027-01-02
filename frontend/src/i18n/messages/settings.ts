@@ -49,6 +49,17 @@ export const settingsMsg = {
   off: { pt: 'Desligado', en: 'Off' },
   turnOn: { pt: 'Ligar', en: 'Turn on' },
   swap: { pt: 'Trocar', en: 'Change' },
+  turnOff: { pt: 'Desligar', en: 'Turn off' },
+  emailReminders: { pt: 'Lembretes por e-mail', en: 'Email reminders' },
+  emailRemindersOnText: {
+    pt: 'Chegam no seu e-mail quando o WhatsApp não está ligado.',
+    en: 'They go to your email when WhatsApp is not on.',
+  },
+  emailRemindersOffText: { pt: 'Você não recebe lembretes por e-mail.', en: 'You do not get reminders by email.' },
+  emailRemindersError: {
+    pt: 'Não deu para salvar agora. Tente de novo em instantes.',
+    en: 'Could not save right now. Try again in a moment.',
+  },
 
   // Minhas categorias (#24)
   myCategories: { pt: 'Minhas categorias', en: 'My categories' },

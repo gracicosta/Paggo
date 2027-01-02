@@ -324,6 +324,20 @@ export async function verifyPhoneRemote(code: string): Promise<AuthUser> {
   return merged;
 }
 
+/** Liga ou desliga os lembretes de boleto por e-mail (Configurações → Avisos, #13). */
+export async function saveEmailRemindersRemote(enabled: boolean): Promise<AuthUser> {
+  const res = await apiRequest<{ user: AuthUser | null }>('/profile/email-reminders', {
+    method: 'PUT',
+    body: JSON.stringify({ enabled }),
+  });
+  const active = readActiveUser();
+  if (!res.user || !active) throw new ApiError(500, tr(systemMsg.unexpected));
+  const merged: AuthUser = { ...active, emailReminders: res.user.emailReminders !== false };
+  writeActiveUser(merged);
+  cacheAccount(merged);
+  return merged;
+}
+
 /** Envia um lembrete pelo WhatsApp agora ('bill' = boletos, 'saving' = meta). */
 export async function sendWhatsAppReminderRemote(type: 'bill' | 'saving'): Promise<void> {
   await apiRequest('/reminders/whatsapp', { method: 'POST', body: JSON.stringify({ type }) });

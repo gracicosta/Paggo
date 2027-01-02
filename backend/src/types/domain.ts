@@ -82,6 +82,10 @@ export interface PublicAuthUser {
   isConfigured: boolean;
   provider: 'email' | 'google';
   plan: 'free' | 'premium';
+  /** Próxima cobrança do Premium (ou fim do período pago, se cancelado). ISO. */
+  premiumRenewsAt?: string;
+  /** false = cancelou a renovação; continua Premium até premiumRenewsAt. */
+  premiumAutoRenew?: boolean;
   /** E-mail confirmado (Google nasce verificado). */
   emailVerified: boolean;
   termsAcceptedAt?: string;
@@ -91,6 +95,8 @@ export interface PublicAuthUser {
   language?: 'pt' | 'en';
   /** Telefone mascarado para exibição (ex.: "+55 •••• 1234"). */
   phoneMasked?: string;
+  /** Recebe lembretes por e-mail (padrão true; desliga em Configurações → Avisos). */
+  emailReminders?: boolean;
   profile: UserFinancialProfile;
 }
 
@@ -103,6 +109,8 @@ export interface StoredUserRecord extends PublicAuthUser {
   phoneEncrypted?: string | null;
   /** Chave "aaaa-mm-dd" (São Paulo) do último lembrete de boletos enviado — dedup diário. */
   billReminderSentOn?: string | null;
+  /** Id da assinatura no Mercado Pago (preapproval). */
+  mpPreapprovalId?: string | null;
 }
 
 export interface AnonymizedAiFinancialContext {
