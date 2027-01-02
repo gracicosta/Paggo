@@ -2,6 +2,7 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import type { AuthUser, SignupDetails, UserFinancialProfile } from '../types/auth';
 import * as authService from '../services/authService';
+import { cancelPremiumSubscription } from '../services/billingService';
 
 export type GoogleLoginOutcome =
   | { status: 'logged_in'; user: AuthUser }
@@ -24,6 +25,10 @@ interface AuthContextType {
   verifyWhatsAppCode: (code: string) => Promise<AuthUser>;
   /** Liga/desliga os lembretes de boleto por e-mail (#13). */
   saveEmailReminders: (enabled: boolean) => Promise<void>;
+  /** Busca de novo a conta no servidor (ex.: depois de voltar do pagamento, #23). */
+  refreshUser: () => Promise<AuthUser | null>;
+  /** Para a renovação do Premium; segue Premium até o fim do mês pago (#23). */
+  cancelPremium: () => Promise<void>;
   /** true quando a última gravação do perfil não chegou ao servidor. */
   profileSyncPending: boolean;
   /** Reenvia o perfil que falhou. */
@@ -134,6 +139,21 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     persistUser(await authService.saveEmailRemindersRemote(enabled));
   };
 
+  const refreshUser = async () => {
+    const fresh = await authService.fetchCurrentSessionUser();
+    persistUser(fresh);
+    return fresh;
+  };
+
+  const cancelPremium = async () => {
+    const renewsAt = await cancelPremiumSubscription();
+    const fresh = await refreshUser();
+    // Se a releitura não trouxer a mudança (cache sem conexão), a tela já mostra o cancelamento
+    if (fresh && fresh.premiumAutoRenew !== false) {
+      persistUser({ ...fresh, premiumAutoRenew: false, premiumRenewsAt: renewsAt ?? fresh.premiumRenewsAt });
+    }
+  };
+
   const logout = () => {
     // Revoga o token no servidor (denylist); a limpeza local acontece mesmo se a API falhar.
     authService.logoutRemote().catch(() => {});
@@ -153,6 +173,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         saveWhatsAppPhone,
         verifyWhatsAppCode,
         saveEmailReminders,
+        refreshUser,
+        cancelPremium,
         profileSyncPending: pendingProfile !== null,
         retryProfileSync,
         logout,

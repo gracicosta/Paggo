@@ -191,6 +191,21 @@
   color: var(--muted);
 }
 
+/* Botões das janelas de confirmação (ex.: "Cancelar a assinatura?"): à direita; no celular, um embaixo do outro */
+.dialogActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.6em;
+  margin-top: 1.1em;
+}
+
+@media (max-width: 480px) {
+  .dialogActions > * {
+    flex: 1 1 100%;
+  }
+}
+
 .choices {
   display: flex;
   flex-wrap: wrap;

@@ -41,6 +41,7 @@ import {
   premiumPrice,
   userPlan,
 } from '../../data/plans';
+import { dayMonthFromIso } from '../../utils/dates';
 
 /** Título de cada cartão: ícone, nome e uma linha explicando para que serve. */
 function CardHead({ icon, title, text, id }: { icon: ReactNode; title: string; text: string; id: string }) {
@@ -115,13 +116,41 @@ function onRadioKeys(e: KeyboardEvent<HTMLDivElement>) {
  * do menu do perfil.
  */
 export function SettingsPage({ dark, onToggleTheme }: { dark: boolean; onToggleTheme: () => void }) {
-  const { user, logout, saveEmailReminders } = useAuth();
+  const { user, logout, saveEmailReminders, cancelPremium } = useAuth();
   const { prefs, updatePrefs } = usePrefs();
   const [dialog, setDialog] = useState<ProfileDialog>(null);
   // Lembretes por e-mail (#13): sem o campo = ligados
   const emailOn = user?.emailReminders !== false;
   const [emailBusy, setEmailBusy] = useState(false);
   const [emailError, setEmailError] = useState(false);
+  // Meu plano (#23): data da renovação ou do fim do Premium, e o cancelamento
+  const planDate = dayMonthFromIso(user?.premiumRenewsAt);
+  const renewing = user?.premiumAutoRenew === true;
+  const [cancelOpen, setCancelOpen] = useState(false);
+  const [cancelBusy, setCancelBusy] = useState(false);
+  const [cancelError, setCancelError] = useState(false);
+  const openCancel = () => {
+    setCancelError(false);
+    setCancelOpen(true);
+  };
+  const confirmCancel = async () => {
+    setCancelBusy(true);
+    setCancelError(false);
+    try {
+      await cancelPremium();
+      setCancelOpen(false);
+      // O botão "Cancelar assinatura" some: o foco vai para o título do cartão, que já mostra a nova situação
+      requestAnimationFrame(() => {
+        const head = document.getElementById('cfg-plano');
+        head?.setAttribute('tabindex', '-1');
+        head?.focus();
+      });
+    } catch {
+      setCancelError(true);
+    } finally {
+      setCancelBusy(false);
+    }
+  };
   const toggleEmail = async () => {
     setEmailBusy(true);
     setEmailError(false);
@@ -306,8 +335,20 @@ export function SettingsPage({ dark, onToggleTheme }: { dark: boolean; onToggleT
               title={t(premiumMsg.myPlan)}
               text={t(premium ? premiumMsg.myPlanPremium : premiumMsg.myPlanFree)}
             />
-            {premium ? (
-              <Row label={t(premiumMsg.premiumRow, { price: premiumPrice() })} text={t(premiumMsg.premiumRowText)} />
+            {premium && renewing ? (
+              <Row
+                label={t(premiumMsg.premiumRow, { price: premiumPrice() })}
+                text={planDate ? t(premiumMsg.renews, { date: planDate }) : t(premiumMsg.premiumRowText)}
+              >
+                <Button variant="secondary" onClick={openCancel}>
+                  {t(premiumMsg.cancel)}
+                </Button>
+              </Row>
+            ) : premium ? (
+              <Row
+                label={t(premiumMsg.premiumRow, { price: premiumPrice() })}
+                text={planDate ? t(premiumMsg.ends, { date: planDate }) : t(premiumMsg.premiumRowText)}
+              />
             ) : (
               <Row
                 label={t(premiumMsg.free)}
@@ -496,6 +537,27 @@ export function SettingsPage({ dark, onToggleTheme }: { dark: boolean; onToggleT
             </Button>
             <Button variant="danger" disabled={catBusy} onClick={() => removeCategory(catDelete)}>
               {t(customMsg.deleteAction)}
+            </Button>
+          </div>
+        </Modal>
+      )}
+
+      {cancelOpen && (
+        <Modal role="alertdialog" size="sm" title={t(premiumMsg.cancelTitle)} onClose={() => setCancelOpen(false)}>
+          <p className={st.blockText}>
+            {planDate ? t(premiumMsg.cancelText, { date: planDate }) : t(premiumMsg.cancelTextNoDate)}
+          </p>
+          {cancelError && (
+            <p className={st.danger} role="alert">
+              {t(premiumMsg.cancelError)}
+            </p>
+          )}
+          <div className={st.dialogActions}>
+            <Button variant="secondary" onClick={() => setCancelOpen(false)} data-autofocus>
+              {t(premiumMsg.keep)}
+            </Button>
+            <Button variant="danger" onClick={confirmCancel} disabled={cancelBusy} aria-busy={cancelBusy || undefined}>
+              {t(cancelBusy ? premiumMsg.cancelling : premiumMsg.cancel)}
             </Button>
           </div>
         </Modal>
